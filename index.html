@@ -102,7 +102,136 @@
         </select>
     </div>
 </div>
+<!-- =========================================
+     DASHBOARD STATISTIK UBAT
+========================================= -->
 
+<section class="stats-section">
+
+    <div class="stats-header">
+        <h2>📊 Statistik Pengambilan Ubat</h2>
+        <p>Ringkasan pengambilan ubat anda.</p>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card stat-blue">
+            <div class="stat-icon">💊</div>
+            <div class="stat-value" id="statTotalMedicine">0</div>
+            <div class="stat-label">Jumlah Ubat</div>
+        </div>
+
+        <div class="stat-card stat-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="statTakenToday">0</div>
+            <div class="stat-label">Diambil Hari Ini</div>
+        </div>
+
+        <div class="stat-card stat-orange">
+            <div class="stat-icon">⏰</div>
+            <div class="stat-value" id="statPendingToday">0</div>
+            <div class="stat-label">Belum Diambil</div>
+        </div>
+
+        <div class="stat-card stat-purple">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="statCompliance">0%</div>
+            <div class="stat-label">Pematuhan Hari Ini</div>
+        </div>
+
+    </div>
+<!-- =========================================
+     CARTA STATISTIK 7 HARI
+========================================= -->
+
+<div class="weekly-chart-section">
+
+    <div class="weekly-chart-header">
+        <h3>📊 Statistik Pengambilan 7 Hari</h3>
+        <p>Perbandingan dos diambil dan belum diambil.</p>
+    </div>
+
+    <div class="weekly-chart-legend">
+
+        <span>
+            <i class="legend-taken"></i>
+            Sudah Diambil
+        </span>
+
+        <span>
+            <i class="legend-pending"></i>
+            Belum Diambil
+        </span>
+
+    </div>
+
+    <div id="weeklyMedicationChart"
+         class="weekly-chart">
+
+        <div class="history-empty">
+            Carta statistik akan dipaparkan di sini.
+        </div>
+
+    </div>
+
+</div>
+
+<!-- LAPORAN PEMATUHAN UBAT BULANAN -->
+<div class="monthly-report-section">
+
+    <div class="monthly-report-header">
+        <h3>📅 Laporan Pematuhan Ubat Bulanan</h3>
+        <p>Ringkasan pengambilan ubat mengikut bulan.</p>
+    </div>
+
+    <div class="monthly-report-filter">
+        <label for="monthlyReportDate">Pilih Bulan:</label>
+        <input
+            type="month"
+            id="monthlyReportDate"
+            onchange="renderMonthlyMedicationReport()">
+    </div>
+
+    <div class="monthly-report-grid">
+
+        <div class="monthly-report-card">
+            <div class="monthly-report-value" id="monthlyTaken">0</div>
+            <div class="monthly-report-label">Dos Sudah Diambil</div>
+        </div>
+
+        <div class="monthly-report-card">
+            <div class="monthly-report-value" id="monthlyPending">0</div>
+            <div class="monthly-report-label">Dos Belum Diambil</div>
+        </div>
+
+        <div class="monthly-report-card">
+            <div class="monthly-report-value" id="monthlyCompliance">0%</div>
+            <div class="monthly-report-label">Pematuhan Bulanan</div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="monthly-report-actions">
+    <button
+        type="button"
+        class="monthly-pdf-btn"
+        onclick="exportMonthlyReportPDF()">
+        📄 Eksport Laporan PDF
+    </button>
+</div>
+
+</section>
+<!-- AUTO BACKUP REMINDER -->
+<div id="backupReminder" class="backup-reminder hidden">
+    <div class="backup-reminder-content">
+        <strong>💾 Peringatan Backup Data</strong>
+        <p id="backupReminderText">
+            Sila buat backup data ubat anda.
+        </p>
+    </div>
+</div>
 <div id="medicineList" class="medicine-list"></div>
 
 <div id="emptyState" class="empty hidden">
@@ -112,6 +241,94 @@
     <button class="add-btn" onclick="openAddModal()">
         ＋ Tambah Ubat
     </button>
+</div>
+
+<!-- =========================================
+     SEJARAH PENGAMBILAN UBAT
+========================================= -->
+
+<div class="history-section">
+
+    <div class="history-header">
+        <h2>📋 Sejarah Pengambilan Ubat</h2>
+        <p>Rekod semua pengambilan ubat anda.</p>
+    </div>
+<!-- CARIAN SEJARAH UBAT -->
+<div class="history-search">
+    <input
+        type="text"
+        id="searchHistoryInput"
+        placeholder="🔍 Cari nama ubat..."
+        oninput="renderMedicationHistory()">
+</div>
+
+<!-- PENAPIS TARIKH -->
+<div class="history-date-filter">
+    <label for="filterHistoryDate">
+        📅 Pilih Tarikh:
+    </label>
+
+    <input
+        type="date"
+        id="filterHistoryDate"
+        onchange="renderMedicationHistory()">
+</div>
+
+<div class="history-actions">
+
+    <button
+        type="button"
+        class="export-history-btn"
+        onclick="exportMedicationHistory()">
+        📥 Eksport CSV
+    </button>
+
+    <button
+        type="button"
+        class="clear-history-btn"
+        onclick="clearMedicationHistory()">
+        🗑️ Padam Semua Sejarah
+    </button>
+
+</div>
+
+<!-- BACKUP & RESTORE DATA -->
+<div class="backup-actions">
+
+    <button
+        type="button"
+        class="backup-btn"
+        onclick="backupData()">
+        💾 Backup Data
+    </button>
+
+    <button
+        type="button"
+        class="restore-btn"
+        onclick="document.getElementById('restoreFile').click()">
+        📂 Restore Data
+    </button>
+
+    <input
+        type="file"
+        id="restoreFile"
+        accept=".json,application/json"
+        hidden
+        onchange="restoreData(event)">
+
+</div>
+
+<!-- STATUS BACKUP TERAKHIR -->
+<div id="backupStatus" class="backup-status">
+    💾 Belum ada rekod backup.
+</div>
+
+<div id="medicationHistoryList">
+    <div class="history-empty">
+        Tiada sejarah pengambilan ubat.
+    </div>
+</div>
+
 </div>
 
 </section>
@@ -155,26 +372,23 @@
         placeholder="Contoh: 1 biji (500mg)">
 </div>
 
-<div class="two">
 
 <div class="form-group">
-    <label class="form-label">Masa Pengambilan *</label>
-    <input id="inputTime" type="time" required>
-</div>
-
-<div class="form-group">
-    <label class="form-label">Kekerapan</label>
-
-    <select id="inputFrequency">
-
-        <option>Sekali Sehari</option>
-        <option>2 Kali Sehari</option>
-        <option>3 Kali Sehari</option>
-        <option>Setiap Hari</option>
-        <option>Mengikut Keperluan (PRN)</option>
-
+    <label class="form-label">Kekerapan Pengambilan</label>
+    <select id="inputFrequency" onchange="updateDoseTimeFields()">
+        <option value="Sekali Sehari">Sekali Sehari</option>
+        <option value="2 Kali Sehari">2 Kali Sehari</option>
+        <option value="3 Kali Sehari">3 Kali Sehari</option>
+        <option value="Setiap Hari">Setiap Hari</option>
+        <option value="Mengikut Keperluan (PRN)">Mengikut Keperluan (PRN)</option>
     </select>
 </div>
+
+<div class="form-group" id="doseTimesContainer">
+    <label class="form-label">Masa Pengambilan *</label>
+    <div id="doseTimeFields"></div>
+</div>
+
 
 </div>
 
@@ -211,60 +425,7 @@ Simpan Rekod
 </div>
 </div>
 
-
-<!-- INSTALL BANNER -->
-
-<div id="installBanner" class="install-banner hidden">
-
-<div class="install-box">
-
-<div class="install-content">
-
-<div class="install-icon">📱</div>
-
-<div style="flex:1">
-
-<h3>Pasang Peringatan Ubat</h3>
-
-<p id="installText">
-Pasang aplikasi pada peranti untuk akses pantas dan penggunaan seperti aplikasi native.
-</p>
-
-<div class="install-actions">
-
-<button
-    id="installButton"
-    class="install-main"
-    onclick="installPWA()">
-    ⬇ Install
-</button>
-
-<button
-    class="install-help"
-    onclick="showInstallInstructions()">
-    Cara Install
-</button>
-
-<button
-    class="install-dismiss"
-    onclick="dismissInstallBanner()">
-    Tutup
-</button>
-
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-
 <div id="toast" class="toast hidden"></div>
-
-
 
 
     <!-- =====================================================

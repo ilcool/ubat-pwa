@@ -1,7 +1,14 @@
+// ============================================
+// STORAGE
+// ============================================
+
+
 const STORAGE_KEY = "peringatan_ubat_data_v3";
-const DISMISS_KEY = "peringatan_ubat_install_dismissed";
+const HISTORY_KEY = "peringatan_ubat_history_v1";
+
 
 let medicines = [];
+let medicationHistory = [];
 let deferredPrompt = null;
 let activeAlarm = null;
 let toastTimer = null;
@@ -14,10 +21,34 @@ let toastTimer = null;
 function loadData() {
     try {
         const data = localStorage.getItem(STORAGE_KEY);
-        medicines = data ? JSON.parse(data) : [];
+        const parsed = data ? JSON.parse(data) : [];
+
+        medicines = Array.isArray(parsed)
+            ? parsed.map(med => ({
+                ...med,
+
+                // Kekalkan waktu V1 dan sediakan format V2
+                times: Array.isArray(med.times)
+                    ? med.times
+                    : (med.time ? [med.time] : []),
+
+                notifiedDates: med.notifiedDates || {}
+            }))
+            : [];
+
+        const historyData = localStorage.getItem(HISTORY_KEY);
+        const parsedHistory = historyData
+            ? JSON.parse(historyData)
+            : [];
+
+        medicationHistory = Array.isArray(parsedHistory)
+            ? parsedHistory
+            : [];
+
     } catch (error) {
-        medicines = [];
         console.error("Gagal membaca data:", error);
+        medicines = [];
+        medicationHistory = [];
     }
 }
 
@@ -28,6 +59,12 @@ function saveData() {
     );
 }
 
+function saveHistory() {
+    localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(medicationHistory)
+    );
+}
 
 // ============================================
 // CLOCK
@@ -87,45 +124,62 @@ function today() {
 // RENDER MEDICINES
 // ============================================
 
+
 function renderMedicines() {
     const container = document.getElementById("medicineList");
     const empty = document.getElementById("emptyState");
     const searchInput = document.getElementById("searchInput");
     const filterInput = document.getElementById("filterStatus");
 
-    if (!container || !empty || !searchInput || !filterInput) {
-        return;
-    }
+    if (!container || !empty || !searchInput || !filterInput) return;
+    renderMedicationStatistics();
+    renderMedicationHistory();
 
     const search = searchInput.value.toLowerCase().trim();
     const filter = filterInput.value;
     const todayDate = today();
+
+    function getMedicineTimes(med) {
+        return Array.isArray(med.times)
+            ? med.times
+            : (med.time ? [med.time] : []);
+    }
+
+function isMedicineTaken(med) {
+    const times = getMedicineTimes(med);
+
+    // PRN tidak mempunyai status selesai harian
+    if (times.length === 0) {
+        return false;
+    }
+
+    return times.every(time =>
+        getDoseStatus(med, todayDate, time) === "taken"
+    );
+}
 
     let list = medicines.filter(med => {
         const nameMatch = String(med.name || "")
             .toLowerCase()
             .includes(search);
 
-        const taken = med.lastTakenDate === todayDate;
+        const taken = isMedicineTaken(med);
 
-        if (filter === "taken") {
-            return nameMatch && taken;
-        }
-
-        if (filter === "pending") {
-            return nameMatch && !taken;
-        }
+        if (filter === "taken") return nameMatch && taken;
+        if (filter === "pending") return nameMatch && !taken;
 
         return nameMatch;
     });
 
-    list.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
-
-    const takenCount = medicines.filter(
-        m => m.lastTakenDate === todayDate
-    ).length;
+    list.sort((a, b) =>
+        (a.times?.[0] || a.time || "")
+            .localeCompare(b.times?.[0] || b.time || "")
+    );
 
     document.getElementById("statTotal").textContent = medicines.length;
+
+    const takenCount = medicines.filter(isMedicineTaken).length;
+
     document.getElementById("statTaken").textContent = takenCount;
     document.getElementById("statPending").textContent =
         medicines.length - takenCount;
@@ -139,83 +193,864 @@ function renderMedicines() {
     empty.classList.add("hidden");
 
     container.innerHTML = list.map(med => {
-        const taken = med.lastTakenDate === todayDate;
+        const times = getMedicineTimes(med);
+        const taken = isMedicineTaken(med);
+
+        const timeRows = times.length > 0
+            ? times.map(time => {
+                const doseTaken =
+                    getDoseStatus(med, todayDate, time) === "taken";
+
+                return `
+                    <div class="dose-row">
+                        <div class="dose-info">
+                            <strong>⏰ ${formatTime(time)}</strong>
+                            <div class="status">
+                                ${doseTaken ? "✓ Sudah Diambil" : "⏳ Belum Diambil"}
+                            </div>
+                        </div>
+
+                        <button
+                            class="take-btn ${doseTaken ? "undo" : ""}"
+                            onclick="toggleDoseTaken('${escapeHtml(med.id)}','${escapeHtml(time)}')">
+                            ${doseTaken ? "↩ Batal" : "✓ Tanda Diambil"}
+                        </button>
+                    </div>
+                `;
+            }).join("")
+            : `
+                <div class="prn-box">
+                    <p>💊 Tiada waktu tetap. Rekod apabila ubat diambil.</p>
+                    <button
+                        class="take-btn"
+                        onclick="recordPRNDose('${escapeHtml(med.id)}')">
+                        ＋ Rekod Pengambilan PRN
+                    </button>
+                </div>
+            `;
 
         return `
-<div class="medicine ${taken ? "taken" : ""}">
+            <div class="medicine ${taken ? "taken" : ""}">
 
-    <div class="med-head">
+                <div class="med-head">
+                    <div>
+                        <div class="med-name">
+                            ${escapeHtml(med.name)}
+                        </div>
 
-        <div>
-            <div class="med-name">
-                ${escapeHtml(med.name)}
+                        <div class="badge">
+                            ${escapeHtml(med.frequency || "")}
+                        </div>
+                    </div>
+
+                    <div class="status">
+                        ${taken ? "✓ Selesai Hari Ini" : "⏰ Belum Selesai"}
+                    </div>
+                </div>
+
+                <div class="details">
+                    <div>
+                        💊 Dos:
+                        <strong>${escapeHtml(med.dosage)}</strong>
+                    </div>
+
+                    <div>
+                        ℹ️ Arahan:
+                        ${escapeHtml(med.instruction || "Tiada Arahan Khas")}
+                    </div>
+                </div>
+
+                <div class="dose-list">
+                    ${timeRows}
+                </div>
+
+                <div class="actions">
+                    <button
+                        class="icon-btn"
+                        title="Edit"
+                        onclick="openEditModal('${escapeHtml(med.id)}')">
+                        ✎
+                    </button>
+
+                    <button
+                        class="icon-btn"
+                        title="Padam"
+                        onclick="deleteMedicine('${escapeHtml(med.id)}')">
+                        🗑
+                    </button>
+                </div>
+
             </div>
-
-            <div class="badge">
-                ${escapeHtml(med.frequency)}
-            </div>
-        </div>
-
-        <div class="status">
-            ${taken ? "✓ Sudah Diambil" : "⏰ Belum Diambil"}
-        </div>
-
-    </div>
-
-    <div class="details">
-
-        <div>
-            💊 Dos:
-            <strong>${escapeHtml(med.dosage)}</strong>
-        </div>
-
-        <div>
-            ⏰ Waktu:
-            <strong class="time">${formatTime(med.time)}</strong>
-        </div>
-
-        <div>
-            ℹ️ Arahan:
-            ${escapeHtml(med.instruction || "Tiada Arahan Khas")}
-        </div>
-
-    </div>
-
-    <div class="actions">
-
-        <button
-            class="take-btn ${taken ? "undo" : ""}"
-            onclick="toggleTaken('${med.id}')">
-
-            ${taken ? "↩ Batal Status" : "✓ Tanda Diambil"}
-
-        </button>
-
-        <button
-            class="icon-btn"
-            title="Edit"
-            onclick="openEditModal('${med.id}')">
-            ✎
-        </button>
-
-        <button
-            class="icon-btn"
-            title="Padam"
-            onclick="deleteMedicine('${med.id}')">
-            🗑
-        </button>
-
-    </div>
-
-</div>
-`;
+        `;
     }).join("");
 }
 
 
 // ============================================
+// RENDER MEDICATION HISTORY
+// ============================================
+
+function renderMedicationHistory() {
+
+    const container = document.getElementById(
+        "medicationHistoryList"
+    );
+
+if (!container) return;
+
+// ============================================
+// CARIAN NAMA UBAT DAN PENAPIS TARIKH
+// ============================================
+
+// Dapatkan kata carian
+const searchInput = document.getElementById("searchHistoryInput");
+
+const search = searchInput
+    ? searchInput.value.toLowerCase().trim()
+    : "";
+
+// Dapatkan tarikh pilihan
+const dateInput = document.getElementById("filterHistoryDate");
+
+const selectedDate = dateInput
+    ? dateInput.value
+    : "";
+
+// Tapis sejarah mengikut nama dan tarikh
+const filteredHistory = medicationHistory.filter(item => {
+
+    const nameMatch = String(item.medicineName || "")
+        .toLowerCase()
+        .includes(search);
+
+    const dateMatch = !selectedDate ||
+        item.date === selectedDate;
+
+    return nameMatch && dateMatch;
+});
+
+if (filteredHistory.length === 0) {
+    container.innerHTML = `
+        <div class="history-empty">
+            ${search
+                ? "Tiada rekod ubat yang sepadan."
+                : "Tiada sejarah pengambilan ubat."
+            }
+        </div>
+    `;
+    return;
+}
+
+// Susun rekod terkini dahulu
+const history = [...filteredHistory].sort((a, b) =>
+    new Date(b.takenAt) - new Date(a.takenAt)
+);
+
+    container.innerHTML = history.map(item => {
+
+        const dateText = new Date(
+            item.date + "T00:00:00"
+        ).toLocaleDateString("ms-MY", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+        });
+
+        const timeText = new Date(
+            item.takenAt
+        ).toLocaleTimeString("ms-MY", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        });
+
+        const scheduledText =
+            item.scheduledTime === "PRN"
+                ? "Mengikut Keperluan (PRN)"
+                : formatTime(item.scheduledTime);
+
+        return `
+            <div class="history-item">
+
+                <div class="history-item-header">
+                    <strong>
+                        💊 ${escapeHtml(item.medicineName)}
+                    </strong>
+
+                    <span class="history-status">
+                        ✓ Sudah Diambil
+                    </span>
+                </div>
+
+                <div class="history-details">
+                    <div>
+                        Dos: ${escapeHtml(item.dosage)}
+                    </div>
+
+                    <div>
+                        Tarikh: ${dateText}
+                    </div>
+
+                    <div>
+                        Waktu Dijadualkan: ${scheduledText}
+                    </div>
+
+                    <div>
+                        Waktu Sebenar: ${timeText}
+                    </div>
+                </div>
+
+                <div class="history-delete-action">
+                    <button
+                        type="button"
+                        class="delete-history-btn"
+                        onclick="deleteMedicationHistory('${item.id}')">
+                        🗑️ Padam Rekod
+                    </button>
+                </div>
+
+            </div>
+        `;
+
+    }).join("");
+}
+
+// ============================================
+// DASHBOARD STATISTIK PENGAMBILAN UBAT
+// ============================================
+
+function renderMedicationStatistics() {
+
+    const currentDate = today();
+
+    // Jumlah ubat berdaftar
+    const totalMedicine = medicines.length;
+
+    let takenToday = 0;
+    let pendingToday = 0;
+
+    medicines.forEach(med => {
+
+    // PRN tidak mempunyai dos berjadual
+    if (med.frequency === "Mengikut Keperluan (PRN)") {
+        return;
+    }
+
+    const times = Array.isArray(med.times)
+            ? med.times
+            : (med.time ? [med.time] : []);
+
+        times.forEach(time => {
+
+            const status = getDoseStatus(
+                med,
+                currentDate,
+                time
+            );
+
+            if (status === "taken") {
+                takenToday++;
+            } else {
+                pendingToday++;
+            }
+
+        });
+
+    });
+
+    // Kira peratus pematuhan
+    const totalScheduled = takenToday + pendingToday;
+
+    const compliance = totalScheduled > 0
+        ? Math.round((takenToday / totalScheduled) * 100)
+        : 0;
+
+    // Paparkan statistik
+    document.getElementById("statTotalMedicine").textContent =
+        totalMedicine;
+
+    document.getElementById("statTakenToday").textContent =
+        takenToday;
+
+    document.getElementById("statPendingToday").textContent =
+        pendingToday;
+
+    document.getElementById("statCompliance").textContent =
+        compliance + "%";
+
+    renderWeeklyMedicationChart();
+    renderMonthlyMedicationReport();
+}
+
+// ============================================
+// CARTA STATISTIK PENGAMBILAN 7 HARI
+// ============================================
+
+function renderWeeklyMedicationChart() {
+
+    const container = document.getElementById(
+        "weeklyMedicationChart"
+    );
+
+    if (!container) return;
+
+    const weeklyData = [];
+
+    // Kira statistik untuk 7 hari terkini
+    for (let i = 6; i >= 0; i--) {
+
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - i);
+
+        const dateKey = [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+
+        let taken = 0;
+        let pending = 0;
+
+        medicines.forEach(med => {
+
+            // Dapatkan waktu dos berjadual
+            const times = Array.isArray(med.times)
+                ? med.times
+                : (med.time ? [med.time] : []);
+
+            // PRN tidak dikira sebagai dos berjadual
+            times.forEach(time => {
+
+                const status = getDoseStatus(
+    med,
+    dateKey,
+    time
+);
+
+                if (status === "taken") {
+                    taken++;
+                } else {
+                    pending++;
+                }
+
+            });
+
+        });
+
+        const dayLabel = date.toLocaleDateString(
+            "ms-MY",
+            { weekday: "short" }
+        );
+
+        weeklyData.push({
+            label: dayLabel,
+            taken,
+            pending
+        });
+
+    }
+
+    // Paparkan carta
+    container.innerHTML = weeklyData.map(day => {
+
+        const total = day.taken + day.pending;
+
+        const takenWidth = total > 0
+            ? (day.taken / total) * 100
+            : 0;
+
+        const pendingWidth = total > 0
+            ? (day.pending / total) * 100
+            : 0;
+
+        return `
+            <div class="weekly-chart-row">
+
+                <div class="weekly-chart-label">
+                    ${day.label}
+                </div>
+
+                <div class="weekly-chart-bars">
+
+                    <div
+                        class="weekly-bar weekly-bar-taken"
+                        style="width: ${takenWidth}%">
+                    </div>
+
+                    <div
+                        class="weekly-bar weekly-bar-pending"
+                        style="width: ${pendingWidth}%">
+                    </div>
+
+                </div>
+
+                <div class="weekly-chart-values">
+                    <span>✓ Diambil: ${day.taken}</span>
+                    <span>⏰ Belum: ${day.pending}</span>
+                </div>
+
+            </div>
+        `;
+
+    }).join("");
+
+}
+
+// ============================================
+// LAPORAN PEMATUHAN UBAT BULANAN
+// ============================================
+
+function renderMonthlyMedicationReport() {
+
+    const dateInput = document.getElementById(
+        "monthlyReportDate"
+    );
+
+    const takenElement = document.getElementById(
+        "monthlyTaken"
+    );
+
+    const pendingElement = document.getElementById(
+        "monthlyPending"
+    );
+
+    const complianceElement = document.getElementById(
+        "monthlyCompliance"
+    );
+
+    if (
+        !dateInput ||
+        !takenElement ||
+        !pendingElement ||
+        !complianceElement
+    ) return;
+
+    // Tetapkan bulan semasa jika belum dipilih
+    if (!dateInput.value) {
+        dateInput.value = today().slice(0, 7);
+    }
+
+    const selectedMonth = dateInput.value;
+
+    const [year, month] = selectedMonth
+        .split("-")
+        .map(Number);
+
+    if (!year || !month) return;
+
+    const daysInMonth = new Date(
+        year,
+        month,
+        0
+    ).getDate();
+
+    const currentDate = today();
+
+    let taken = 0;
+    let pending = 0;
+
+    medicines.forEach(med => {
+
+        const times = Array.isArray(med.times)
+            ? med.times
+            : (med.time ? [med.time] : []);
+
+        // PRN tidak dikira sebagai dos berjadual
+        times.forEach(time => {
+
+            for (
+                let day = 1;
+                day <= daysInMonth;
+                day++
+            ) {
+
+                const dateKey = [
+                    year,
+                    String(month).padStart(2, "0"),
+                    String(day).padStart(2, "0")
+                ].join("-");
+
+                // Jangan kira tarikh masa hadapan
+                if (dateKey > currentDate) continue;
+
+                const status = getDoseStatus(
+                    med,
+                    dateKey,
+                    time
+                );
+
+                if (status === "taken") {
+                    taken++;
+                } else {
+                    pending++;
+                }
+
+            }
+
+        });
+
+    });
+
+    const total = taken + pending;
+
+    const compliance = total > 0
+        ? Math.round((taken / total) * 100)
+        : 0;
+
+    takenElement.textContent = taken;
+    pendingElement.textContent = pending;
+    complianceElement.textContent = compliance + "%";
+
+}
+
+// ============================================
+// EKSPORT LAPORAN BULANAN KE PDF
+// ============================================
+
+function exportMonthlyReportPDF() {
+
+    const dateInput = document.getElementById(
+        "monthlyReportDate"
+    );
+
+    const taken = document.getElementById(
+        "monthlyTaken"
+    ).textContent;
+
+    const pending = document.getElementById(
+        "monthlyPending"
+    ).textContent;
+
+    const compliance = document.getElementById(
+        "monthlyCompliance"
+    ).textContent;
+
+    if (!dateInput || !dateInput.value) {
+        alert("Sila pilih bulan laporan terlebih dahulu.");
+        return;
+    }
+
+    const [year, month] = dateInput.value
+        .split("-")
+        .map(Number);
+
+    const monthName = new Date(
+        year,
+        month - 1,
+        1
+    ).toLocaleDateString("ms-MY", {
+        month: "long",
+        year: "numeric"
+    });
+
+    const reportWindow = window.open("", "_blank");
+
+    if (!reportWindow) {
+        alert(
+            "Pop-up disekat. Sila benarkan pop-up untuk aplikasi ini."
+        );
+        return;
+    }
+
+    const reportHTML = `
+        <!DOCTYPE html>
+        <html lang="ms">
+        <head>
+            <meta charset="UTF-8">
+            <title>Laporan Pematuhan Ubat</title>
+
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    color: #1e293b;
+                    padding: 35px;
+                    max-width: 800px;
+                    margin: auto;
+                }
+
+                h1 {
+                    text-align: center;
+                    font-size: 24px;
+                    margin-bottom: 8px;
+                }
+
+                .subtitle {
+                    text-align: center;
+                    color: #64748b;
+                    margin-bottom: 35px;
+                }
+
+                .report-month {
+                    font-size: 18px;
+                    font-weight: bold;
+                    margin-bottom: 20px;
+                }
+
+                .report-card {
+                    padding: 20px;
+                    margin-bottom: 15px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 10px;
+                }
+
+                .report-label {
+                    color: #64748b;
+                    font-size: 14px;
+                    margin-bottom: 8px;
+                }
+
+                .report-value {
+                    font-size: 28px;
+                    font-weight: bold;
+                }
+
+                .footer {
+                    margin-top: 40px;
+                    padding-top: 15px;
+                    border-top: 1px solid #cbd5e1;
+                    color: #64748b;
+                    font-size: 12px;
+                    text-align: center;
+                }
+
+                @media print {
+                    body {
+                        padding: 15px;
+                    }
+                }
+            </style>
+        </head>
+
+        <body>
+
+            <h1>LAPORAN PEMATUHAN UBAT</h1>
+
+            <div class="subtitle">
+                Peringatan Ubat Anda
+            </div>
+
+            <div class="report-month">
+                Bulan: ${monthName}
+            </div>
+
+            <div class="report-card">
+                <div class="report-label">
+                    Dos Sudah Diambil
+                </div>
+                <div class="report-value">
+                    ${taken}
+                </div>
+            </div>
+
+            <div class="report-card">
+                <div class="report-label">
+                    Dos Belum Diambil
+                </div>
+                <div class="report-value">
+                    ${pending}
+                </div>
+            </div>
+
+            <div class="report-card">
+                <div class="report-label">
+                    Pematuhan Bulanan
+                </div>
+                <div class="report-value">
+                    ${compliance}
+                </div>
+            </div>
+
+            <div class="footer">
+                Laporan dijana pada:
+                ${new Date().toLocaleString("ms-MY")}
+                <br><br>
+                Laporan ini berdasarkan rekod aplikasi.
+            </div>
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            <\/script>
+
+        </body>
+        </html>
+    `;
+
+    reportWindow.document.open();
+    reportWindow.document.write(reportHTML);
+    reportWindow.document.close();
+
+}
+
+
+// ============================================
+// PADAM SEMUA SEJARAH PENGAMBILAN UBAT
+// ============================================
+
+function clearMedicationHistory() {
+
+    if (!medicationHistory.length) {
+        alert("Tiada rekod sejarah untuk dipadam.");
+        return;
+    }
+
+    const confirmDelete = confirm(
+        "Adakah anda pasti mahu memadam SEMUA sejarah pengambilan ubat?"
+    );
+
+    if (!confirmDelete) return;
+
+    medicationHistory = [];
+
+    saveHistory();
+
+    renderMedicationHistory();
+
+    alert("Semua sejarah pengambilan ubat telah dipadam.");
+}
+// ============================================
+// PADAM SATU REKOD SEJARAH UBAT
+// ============================================
+
+function deleteMedicationHistory(id) {
+
+    const confirmDelete = confirm(
+        "Adakah anda pasti mahu memadam rekod sejarah ini?"
+    );
+
+    if (!confirmDelete) return;
+
+    medicationHistory = medicationHistory.filter(
+        item => item.id !== id
+    );
+
+    saveHistory();
+
+    renderMedicationHistory();
+
+    alert("Rekod sejarah berjaya dipadam.");
+}
+// ============================================
+// EKSPORT SEJARAH UBAT KE FAIL CSV
+// ============================================
+
+function exportMedicationHistory() {
+
+    if (!medicationHistory.length) {
+        alert("Tiada sejarah pengambilan ubat untuk dieksport.");
+        return;
+    }
+
+    const headers = [
+        "Nama Ubat",
+        "Dos",
+        "Tarikh",
+        "Waktu Dijadualkan",
+        "Waktu Sebenar",
+        "Status"
+    ];
+
+    const rows = medicationHistory.map(item => [
+        item.medicineName || "",
+        item.dosage || "",
+        item.date || "",
+        item.scheduledTime === "PRN"
+            ? "Mengikut Keperluan (PRN)"
+            : item.scheduledTime || "",
+        item.takenAt
+            ? new Date(item.takenAt).toLocaleString("ms-MY")
+            : "",
+        "Sudah Diambil"
+    ]);
+
+    const escapeCSV = value =>
+        '"' + String(value).replace(/"/g, '""') + '"';
+
+    const csvContent = [
+        headers,
+        ...rows
+    ].map(row =>
+        row.map(escapeCSV).join(",")
+    ).join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csvContent],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "sejarah-pengambilan-ubat.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    alert("Fail CSV berjaya dieksport.");
+}
+
+// ============================================
+// DYNAMIC DOSE TIME FIELDS
+// ============================================
+
+function updateDoseTimeFields(existingTimes = []) {
+    const frequency = document.getElementById("inputFrequency").value;
+    const container = document.getElementById("doseTimesContainer");
+    const fields = document.getElementById("doseTimeFields");
+
+    if (!container || !fields) return;
+
+    let count = 1;
+
+    if (frequency === "2 Kali Sehari") count = 2;
+    if (frequency === "3 Kali Sehari") count = 3;
+
+    if (frequency === "Mengikut Keperluan (PRN)") {
+        container.classList.add("hidden");
+        fields.innerHTML = "";
+        return;
+    }
+
+    container.classList.remove("hidden");
+
+    const labels = [
+        "Waktu Pertama",
+        "Waktu Kedua",
+        "Waktu Ketiga"
+    ];
+
+    fields.innerHTML = Array.from({ length: count }, (_, index) => `
+        <div class="form-group">
+            <label class="form-label">${labels[index]} *</label>
+            <input
+                class="dose-time-input"
+                type="time"
+                value="${escapeHtml(existingTimes[index] || "")}"
+                required>
+        </div>
+    `).join("");
+}
+
+
+function getDoseTimes() {
+    return Array.from(
+        document.querySelectorAll(".dose-time-input")
+    )
+    .map(input => input.value)
+    .filter(Boolean);
+}
+
+// ============================================
 // ADD MEDICINE
 // ============================================
+
 
 function openAddModal() {
     document.getElementById("modalTitle").textContent =
@@ -224,14 +1059,18 @@ function openAddModal() {
     document.getElementById("medForm").reset();
     document.getElementById("medId").value = "";
 
+    updateDoseTimeFields();
+
     document.getElementById("medModal")
         .classList.remove("hidden");
 }
 
 
+
 // ============================================
 // EDIT MEDICINE
 // ============================================
+
 
 function openEditModal(id) {
     const med = medicines.find(m => m.id === id);
@@ -244,14 +1083,20 @@ function openEditModal(id) {
     document.getElementById("medId").value = med.id;
     document.getElementById("inputName").value = med.name;
     document.getElementById("inputDosage").value = med.dosage;
-    document.getElementById("inputTime").value = med.time;
     document.getElementById("inputFrequency").value = med.frequency;
     document.getElementById("inputInstruction").value =
         med.instruction || "Tiada Arahan Khas";
 
+    const existingTimes = Array.isArray(med.times)
+        ? med.times
+        : (med.time ? [med.time] : []);
+
+    updateDoseTimeFields(existingTimes);
+
     document.getElementById("medModal")
         .classList.remove("hidden");
 }
+
 
 
 function closeModal() {
@@ -264,25 +1109,29 @@ function closeModal() {
 // FORM SUBMIT
 // ============================================
 
+
 function handleFormSubmit(event) {
     event.preventDefault();
 
     const id = document.getElementById("medId").value;
-
-    const name = document.getElementById("inputName")
-        .value.trim();
-
-    const dosage = document.getElementById("inputDosage")
-        .value.trim();
-
-    const time = document.getElementById("inputTime").value;
-
+    const name = document.getElementById("inputName").value.trim();
+    const dosage = document.getElementById("inputDosage").value.trim();
     const frequency = document.getElementById("inputFrequency").value;
+    const instruction = document.getElementById("inputInstruction").value;
 
-    const instruction =
-        document.getElementById("inputInstruction").value;
+    const times = getDoseTimes();
 
-    if (!name || !dosage || !time) return;
+    const isPRN = frequency === "Mengikut Keperluan (PRN)";
+
+    if (!name || !dosage) return;
+
+    if (!isPRN && times.length !== (
+        frequency === "2 Kali Sehari" ? 2 :
+        frequency === "3 Kali Sehari" ? 3 : 1
+    )) {
+        showToast("Sila lengkapkan semua waktu pengambilan.");
+        return;
+    }
 
     if (id) {
         const index = medicines.findIndex(m => m.id === id);
@@ -292,9 +1141,10 @@ function handleFormSubmit(event) {
                 ...medicines[index],
                 name,
                 dosage,
-                time,
                 frequency,
-                instruction
+                instruction,
+                times,
+                time: times[0] || ""
             };
         }
 
@@ -303,9 +1153,10 @@ function handleFormSubmit(event) {
             id: "med_" + Date.now(),
             name,
             dosage,
-            time,
             frequency,
             instruction,
+            times,
+            time: times[0] || "",
             lastTakenDate: null,
             notifiedDates: {}
         });
@@ -320,29 +1171,111 @@ function handleFormSubmit(event) {
 
 
 // ============================================
-// TOGGLE TAKEN
+// DOSE STATUS V2
 // ============================================
 
-function toggleTaken(id) {
+
+function getDoseStatus(med, date, time) {
+    if (!med.doseStatus) {
+        med.doseStatus = {};
+    }
+
+    const key = `${date}_${time}`;
+
+    if (med.doseStatus[key]) {
+        return med.doseStatus[key];
+    }
+
+    // Keserasian dengan rekod V1
+    if (
+        med.lastTakenDate === date &&
+        med.time === time &&
+        (!med.times || med.times.length <= 1)
+    ) {
+        return "taken";
+    }
+
+    return "pending";
+}
+
+function toggleDoseTaken(id, time) {
     const med = medicines.find(m => m.id === id);
 
     if (!med) return;
 
-    const current = today();
+    if (!med.doseStatus) {
+        med.doseStatus = {};
+    }
 
-    if (med.lastTakenDate === current) {
-        med.lastTakenDate = null;
+    const date = today();
+    const key = `${date}_${time}`;
 
-        showToast("Status pengambilan dibatalkan.");
+    const currentStatus = getDoseStatus(med, date, time);
+
+    if (currentStatus === "taken") {
+
+        med.doseStatus[key] = "pending";
+
+        // Batalkan rekod sejarah dos ini
+        medicationHistory = medicationHistory.filter(h =>
+            !(
+                h.medicineId === med.id &&
+                h.date === date &&
+                h.scheduledTime === time
+            )
+        );
+
+        saveHistory();
+
+        showToast("Status dos dan rekod sejarah dibatalkan.");
 
     } else {
-        med.lastTakenDate = current;
 
-        showToast("Ubat ditandakan sudah diambil.");
+        med.doseStatus[key] = "taken";
+
+        medicationHistory.push({
+            id: "history_" + Date.now(),
+            medicineId: med.id,
+            medicineName: med.name,
+            dosage: med.dosage,
+            date: date,
+            scheduledTime: time,
+            takenAt: new Date().toISOString(),
+            status: "taken"
+        });
+
+        saveHistory();
+
+        showToast("Dos ubat ditandakan sudah diambil.");
     }
 
     saveData();
     renderMedicines();
+}
+
+
+function recordPRNDose(id) {
+    const med = medicines.find(m => m.id === id);
+
+    if (!med) return;
+
+    const now = new Date();
+
+    medicationHistory.push({
+        id: "history_" + Date.now(),
+        medicineId: med.id,
+        medicineName: med.name,
+        dosage: med.dosage,
+        date: today(),
+        scheduledTime: "PRN",
+        takenAt: now.toISOString(),
+        status: "taken"
+    });
+
+    saveHistory();
+    renderMedicines();
+
+    showToast("Pengambilan PRN berjaya direkodkan.");
 }
 
 
@@ -366,8 +1299,9 @@ function deleteMedicine(id) {
 }
 
 
+
 // ============================================
-// ALARM CHECK
+// ALARM CHECK V2
 // ============================================
 
 function checkAlarms() {
@@ -379,52 +1313,75 @@ function checkAlarms() {
     const todayDate = today();
 
     medicines.forEach(med => {
-        if (med.lastTakenDate === todayDate) return;
-        if (!med.time) return;
 
-        const parts = med.time.split(":");
+        // PRN tiada waktu alarm tetap
+        if (
+            med.frequency === "Mengikut Keperluan (PRN)"
+        ) return;
 
-        const medMinutes =
-            Number(parts[0]) * 60 +
-            Number(parts[1]);
+        const times = Array.isArray(med.times)
+            ? med.times
+            : (med.time ? [med.time] : []);
 
-        const diff = medMinutes - currentMinutes;
+        times.forEach(time => {
 
-        if (diff >= 0 && diff <= 5) {
-            if (!med.notifiedDates) {
-                med.notifiedDates = {};
+            if (!time) return;
+
+            // Semak status setiap dos
+            if (
+                getDoseStatus(med, todayDate, time) === "taken"
+            ) return;
+
+            const parts = time.split(":");
+
+            const medMinutes =
+                Number(parts[0]) * 60 +
+                Number(parts[1]);
+
+            const diff = medMinutes - currentMinutes;
+
+            if (diff >= 0 && diff <= 5) {
+
+                if (!med.notifiedDates) {
+                    med.notifiedDates = {};
+                }
+
+                const key = todayDate + "_" + time;
+
+                if (!med.notifiedDates[key]) {
+
+                    med.notifiedDates[key] = true;
+
+                    saveData();
+
+                    showAlarm(med, diff, time);
+                }
             }
-
-            const key = todayDate + "_" + med.time;
-
-            if (!med.notifiedDates[key]) {
-                med.notifiedDates[key] = true;
-
-                saveData();
-                showAlarm(med, diff);
-            }
-        }
+        });
     });
 }
 
 setInterval(checkAlarms, 10000);
 
-
 // ============================================
 // SHOW ALARM
 // ============================================
 
-function showAlarm(med, diff) {
+
+function showAlarm(med, diff, time) {
     activeAlarm = med.id;
 
+    const formattedTime = formatTime(time);
+
     let message = diff > 0
-        ? `💊 ${med.name} — ${diff} minit lagi`
-        : `🚨 Masa ambil ${med.name} sekarang!`;
+        ? `💊 ${med.name} — ${formattedTime}, ${diff} minit lagi`
+        : `🚨 Masa ambil ${med.name} (${formattedTime}) sekarang!`;
 
     showToast(message);
 
-    sendMedicineNotification(med, diff);
+    sendMedicineNotification(med, diff, time);
 }
+
 
 
 // ============================================
@@ -456,25 +1413,37 @@ async function requestNotifications() {
 // SEND MEDICINE NOTIFICATION
 // ============================================
 
-function sendMedicineNotification(med, diffMin) {
+
+
+function sendMedicineNotification(med, diffMin, time) {
     if (!("serviceWorker" in navigator)) return;
 
     navigator.serviceWorker.ready.then(registration => {
+
+        const isPRN = med.frequency === "Mengikut Keperluan (PRN)";
+
+        const formattedTime = isPRN
+            ? "PRN"
+            : formatTime(time);
+
         const title = diffMin > 0
             ? `Peringatan Ubat: ${med.name}`
             : `Masa Ambil Ubat: ${med.name}`;
 
-        const body = diffMin > 0
-            ? `Dos: ${med.dosage} • ${diffMin} minit lagi`
-            : `Dos: ${med.dosage} • Waktu pengambilan sekarang`;
+        const body = isPRN
+            ? `Dos: ${med.dosage} • Mengikut Keperluan (PRN)`
+            : diffMin > 0
+                ? `Dos: ${med.dosage} • ${formattedTime} • ${diffMin} minit lagi`
+                : `Dos: ${med.dosage} • Waktu ${formattedTime} sekarang`;
 
-        if (registration.active) {
+        if (registration.active) {       
             registration.active.postMessage({
                 type: "MEDICINE_NOTIFICATION",
                 title: title,
                 body: body,
                 medicineId: med.id,
-                tag: `medicine-${med.id}-${new Date().toISOString().split("T")[0]}-${med.time}`
+                scheduledTime: isPRN ? "PRN" : time,
+                tag: `medicine-${med.id}-${today()}-${isPRN ? "PRN" : time}`
             });
         }
 
@@ -484,140 +1453,13 @@ function sendMedicineNotification(med, diffMin) {
 }
 
 
+
+
 // ============================================
 // TEST NOTIFICATION
 // ============================================
 
-function testMedicineNotification() {
-    if (!("Notification" in window)) {
-        showToast("Browser tidak menyokong notifikasi.");
-        return;
-    }
 
-    if (Notification.permission !== "granted") {
-        showToast("Sila aktifkan notifikasi dahulu.");
-        requestNotifications();
-        return;
-    }
-
-    const testMedicine = {
-        id: "test-notification",
-        name: "Ujian Peringatan Ubat",
-        dosage: "1 biji",
-        time: "Sekarang"
-    };
-
-    sendMedicineNotification(testMedicine, 5);
-
-    showToast("Notifikasi ujian telah dihantar 🔔");
-}
-
-
-// ============================================
-// TEST BUTTON
-// ============================================
-
-window.addEventListener("load", function () {
-    const testButton = document.createElement("button");
-
-    testButton.innerHTML = "🔔 Test Notifikasi";
-
-    testButton.onclick = testMedicineNotification;
-
-    testButton.style.position = "fixed";
-    testButton.style.bottom = "20px";
-    testButton.style.left = "20px";
-    testButton.style.zIndex = "99999";
-    testButton.style.padding = "12px 16px";
-    testButton.style.border = "none";
-    testButton.style.borderRadius = "12px";
-    testButton.style.background = "#7f1d1d";
-    testButton.style.color = "white";
-    testButton.style.fontSize = "14px";
-    testButton.style.fontWeight = "600";
-    testButton.style.boxShadow = "0 4px 12px rgba(0,0,0,0.25)";
-
-    document.body.appendChild(testButton);
-});
-
-
-// ============================================
-// PWA INSTALL - OLD BANNER
-// ============================================
-
-window.addEventListener("beforeinstallprompt", event => {
-    event.preventDefault();
-
-    deferredPrompt = event;
-
-    showInstallBanner();
-});
-
-
-function isStandalone() {
-    return (
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.navigator.standalone === true
-    );
-}
-
-
-function showInstallBanner() {
-    if (isStandalone()) return;
-
-    if (localStorage.getItem(DISMISS_KEY) === "true") return;
-
-    const banner = document.getElementById("installBanner");
-
-    if (banner) {
-        banner.classList.remove("hidden");
-    }
-}
-
-
-function hideInstallBanner() {
-    const banner = document.getElementById("installBanner");
-
-    if (banner) {
-        banner.classList.add("hidden");
-    }
-}
-
-
-async function installPWA() {
-    if (!deferredPrompt) {
-        showInstallInstructions();
-        return;
-    }
-
-    deferredPrompt.prompt();
-
-    try {
-        await deferredPrompt.userChoice;
-    } catch (error) {
-        console.error("PWA install error:", error);
-    }
-
-    deferredPrompt = null;
-
-    hideInstallBanner();
-}
-
-
-window.addEventListener("appinstalled", () => {
-    hideInstallBanner();
-
-    localStorage.removeItem(DISMISS_KEY);
-
-    showToast("Peringatan Ubat telah dipasang!");
-});
-
-
-function dismissInstallBanner() {
-    localStorage.setItem(DISMISS_KEY, "true");
-
-    hideInstallBanner();
-}
 
 
 // ============================================
@@ -983,9 +1825,30 @@ function formatTime(time) {
 
         showBanner();
     }
+// DEFAULT BROWSER INSTALL BANNER
 
+if (!isAppStandalone() && !isIOS && !isMacSafari) {
 
-    // APP INSTALLED
+    if (installButton) {
+        installButton.style.display = "block";
+    }
+
+    if (androidInstructions) {
+        androidInstructions.style.display = "block";
+    }
+
+    if (iosInstructions) {
+        iosInstructions.style.display = "none";
+    }
+
+    if (macInstructions) {
+        macInstructions.style.display = "none";
+    }
+
+    showBanner();
+}
+
+    // APP INrequestNotificationsTALLED
 
     window.addEventListener("appinstalled", function () {
         banner.classList.remove("show");
@@ -1005,6 +1868,39 @@ function formatTime(time) {
 
 })();
 
+
+// ============================================
+// RECEIVE NOTIFICATION ACTION
+// ============================================
+
+if ("serviceWorker" in navigator) {
+
+    navigator.serviceWorker.addEventListener("message", event => {
+
+        const data = event.data;
+        
+        if (!data || data.type !== "MEDICINE_NOTIFICATION_CLICK") {
+            return;
+        }
+
+        if (data.action !== "taken") return;
+
+        if (data.scheduledTime === "PRN") {
+
+            recordPRNDose(data.medicineId);
+
+        } else if (data.scheduledTime) {
+
+            toggleDoseTaken(
+                data.medicineId,
+                data.scheduledTime
+            );
+
+        }
+
+    });
+
+}
 
 // ============================================
 // SERVICE WORKER
@@ -1064,10 +1960,296 @@ renderMedicines();
 setTimeout(checkAlarms, 1500);
 
 
-// Tunjuk install banner lama jika belum dipasang
+// ============================================
+// BACKUP DATA UBAT
+// ============================================
 
-setTimeout(function () {
-    if (!isStandalone()) {
-        showInstallBanner();
+function backupData() {
+
+    const backup = {
+    appName: "Peringatan Ubat Anda",
+    backupVersion: 1,
+    backupDate: new Date().toISOString(),
+    medicines: medicines,
+    medicationHistory: medicationHistory
+};
+
+    const jsonData = JSON.stringify(backup, null, 2);
+
+    const blob = new Blob([jsonData], {
+        type: "application/json"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "backup-peringatan-ubat-" +
+        new Date().toISOString().slice(0, 10) + ".json";
+
+    document.body.appendChild(link);
+    link.click();
+
+    localStorage.setItem(
+    "perubatan_last_backup_date_v1",
+    new Date().toISOString()
+);
+
+updateBackupReminder();
+updateBackupStatus();
+
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    alert("Backup data berjaya dimuat turun!");
+}
+
+
+// ============================================
+// RESTORE DATA UBAT - PROTECTED VERSION
+// ============================================
+
+function restoreData(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+
+        try {
+
+            const backup = JSON.parse(e.target.result);
+
+            // SEMAK STRUKTUR DAN VERSI BACKUP
+if (
+    !backup ||
+    backup.appName !== "Peringatan Ubat Anda" ||
+    !Array.isArray(backup.medicines) ||
+    !Array.isArray(backup.medicationHistory)
+) {
+    throw new Error("Struktur fail backup tidak sah.");
+}
+
+// SEMAK VERSI BACKUP
+if (
+    backup.backupVersion !== undefined &&
+    backup.backupVersion !== 1
+) {
+    throw new Error(
+        "Versi backup tidak disokong oleh aplikasi ini."
+    );
+}
+
+            // SEMAK SETIAP REKOD UBAT
+            const validMedicines = backup.medicines.every(med =>
+                med &&
+                typeof med === "object" &&
+                !Array.isArray(med) &&
+                med.id !== undefined &&
+                typeof med.name === "string" &&
+                (
+                    Array.isArray(med.times) ||
+                    typeof med.time === "string" ||
+                    med.frequency === "Mengikut Keperluan (PRN)"
+                )
+            );
+
+            if (!validMedicines) {
+                throw new Error("Rekod ubat dalam fail backup tidak sah.");
+            }
+
+            // SEMAK SEJARAH PENGAMBILAN
+            const validHistory = backup.medicationHistory.every(item =>
+                item &&
+                typeof item === "object" &&
+                !Array.isArray(item) &&
+                item.id !== undefined
+            );
+
+            if (!validHistory) {
+                throw new Error("Rekod sejarah dalam fail backup tidak sah.");
+            }
+
+            // TARIKH BACKUP
+const backupDate = backup.backupDate
+    ? new Date(backup.backupDate)
+    : null;
+
+const backupDateText =
+    backupDate && !Number.isNaN(backupDate.getTime())
+        ? backupDate.toLocaleString("ms-MY")
+        : "Tidak diketahui";
+
+// PENGESAHAN SEBELUM RESTORE
+const confirmation = confirm(
+    "Fail backup disahkan sah.\n\n" +
+    "Tarikh backup: " + backupDateText +
+    "\nJumlah ubat: " + backup.medicines.length +
+    "\nJumlah sejarah: " + backup.medicationHistory.length +
+    "\n\nRestore akan menggantikan semua data semasa. Teruskan?"
+);
+
+if (!confirmation) return;
+
+            // SIMPAN DATA ASAL UNTUK PERLINDUNGAN
+            const oldMedicines = medicines;
+            const oldHistory = medicationHistory;
+
+            try {
+
+                medicines = backup.medicines;
+                medicationHistory = backup.medicationHistory;
+
+                saveData();
+                saveHistory();
+
+                renderMedicines();
+
+                alert("Data berjaya dipulihkan!");
+
+            } catch (error) {
+
+                medicines = oldMedicines;
+                medicationHistory = oldHistory;
+
+                saveData();
+                saveHistory();
+
+                renderMedicines();
+
+                throw error;
+            }
+
+        } catch (error) {
+
+            alert("Restore gagal: " + error.message);
+
+            console.error("Restore error:", error);
+
+        } finally {
+
+            event.target.value = "";
+
+        }
+
+    };
+
+    reader.onerror = function() {
+
+        alert("Fail backup gagal dibaca.");
+
+        event.target.value = "";
+
+    };
+
+    reader.readAsText(file);
+
+}
+// ============================================
+// AUTO BACKUP REMINDER
+// ============================================
+
+function updateBackupReminder() {
+
+    const reminder = document.getElementById("backupReminder");
+    const reminderText = document.getElementById("backupReminderText");
+
+    if (!reminder || !reminderText) return;
+
+    const lastBackup = localStorage.getItem(
+        "perubatan_last_backup_date_v1"
+    );
+
+    // BELUM PERNAH BUAT BACKUP
+    if (!lastBackup) {
+
+        reminder.classList.remove("hidden");
+
+        reminderText.textContent =
+            "Anda belum pernah membuat backup. Sila backup data ubat anda.";
+
+        return;
     }
-}, 1500);
+
+    const backupDate = new Date(lastBackup);
+
+    // TARIKH BACKUP TIDAK SAH
+    if (Number.isNaN(backupDate.getTime())) {
+
+        reminder.classList.remove("hidden");
+
+        reminderText.textContent =
+            "Tarikh backup tidak sah. Sila buat backup baharu.";
+
+        return;
+    }
+
+    const daysSinceBackup = Math.floor(
+        (Date.now() - backupDate.getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+
+    // BACKUP SUDAH 7 HARI ATAU LEBIH
+    if (daysSinceBackup >= 7) {
+
+        reminder.classList.remove("hidden");
+
+        reminderText.textContent =
+            "Backup terakhir sudah " + daysSinceBackup +
+            " hari. Sila buat backup terkini.";
+
+    } else {
+
+        reminder.classList.add("hidden");
+
+    }
+}
+
+// PAPARKAN PERINGATAN
+updateBackupReminder();
+// ============================================
+// PAPAR STATUS BACKUP TERAKHIR
+// ============================================
+
+function updateBackupStatus() {
+
+    const status = document.getElementById("backupStatus");
+
+    if (!status) return;
+
+    const lastBackup = localStorage.getItem(
+        "perubatan_last_backup_date_v1"
+    );
+
+    if (!lastBackup) {
+
+        status.textContent = "💾 Belum ada rekod backup.";
+
+        return;
+    }
+
+    const backupDate = new Date(lastBackup);
+
+    if (Number.isNaN(backupDate.getTime())) {
+
+        status.textContent = "⚠️ Tarikh backup tidak sah.";
+
+        return;
+    }
+
+    const formattedDate = backupDate.toLocaleString("ms-MY", {
+        dateStyle: "long",
+        timeStyle: "short"
+    });
+
+    status.textContent =
+        "💾 Backup terakhir: " + formattedDate;
+}
+
+// PAPARKAN STATUS BACKUP
+updateBackupStatus();

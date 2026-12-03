@@ -4,7 +4,10 @@ const APP_FILES = [
     './',
     './index.html',
     './manifest.json',
-    './sw.js'
+    './css/style.css',
+    './js/app.js',
+    './icons/icon-192.png',
+    './icons/icon-512.png'
 ];
 
 // INSTALL
@@ -35,43 +38,82 @@ self.addEventListener('activate', event => {
     );
 });
 
+
 // FETCH - OFFLINE SUPPORT
 self.addEventListener('fetch', event => {
 
     if (event.request.method !== 'GET') return;
 
-    event.respondWith(
-        caches.match(event.request)
-            .then(cachedResponse => {
+    // Abaikan permintaan bukan HTTP/HTTPS
+    const requestURL = new URL(event.request.url);
 
-                if (cachedResponse) {
-                    return cachedResponse;
+    if (
+        requestURL.protocol !== 'http:' &&
+        requestURL.protocol !== 'https:'
+    ) {
+        return;
+    }
+
+    // Abaikan permintaan daripada domain luar
+    if (requestURL.origin !== self.location.origin) {
+        return;
+    }
+
+    event.respondWith(
+        (async () => {
+
+            const cachedResponse = await caches.match(
+                event.request
+            );
+
+            if (cachedResponse) {
+                return cachedResponse;
+            }
+
+            try {
+
+                const networkResponse = await fetch(
+                    event.request
+                );
+
+                if (
+                    networkResponse &&
+                    networkResponse.status === 200 &&
+                    networkResponse.type === 'basic'
+                ) {
+
+                    const responseClone =
+                        networkResponse.clone();
+
+                    const cache = await caches.open(
+                        CACHE_NAME
+                    );
+
+                    await cache.put(
+                        event.request,
+                        responseClone
+                    );
+
                 }
 
-                return fetch(event.request)
-                    .then(networkResponse => {
+                return networkResponse;
 
-                        if (
-                            networkResponse &&
-                            networkResponse.status === 200 &&
-                            networkResponse.type === 'basic'
-                        ) {
-                            const responseClone = networkResponse.clone();
+            } catch (error) {
 
-                            caches.open(CACHE_NAME)
-                                .then(cache => {
-                                    cache.put(event.request, responseClone);
-                                });
-                        }
+    // Fallback hanya untuk permintaan halaman
+    if (event.request.mode === 'navigate') {
+        return caches.match('./index.html');
+    }
 
-                        return networkResponse;
-                    })
-                    .catch(() => {
-                        return caches.match('./index.html');
-                    });
-            })
+    return Response.error();
+
+}
+
+        })()
     );
+
 });
+
 
 
  // RECEIVE MESSAGE FROM INDEX.HTML
@@ -81,7 +123,6 @@ self.addEventListener('message', event => {
     }
 
     const data = event.data;
-
     event.waitUntil(
         self.registration.showNotification(
             data.title || 'Peringatan Ubat',
@@ -95,7 +136,8 @@ self.addEventListener('message', event => {
                 requireInteraction: true,
                 data: {
                     url: './',
-                    medicineId: data.medicineId || null
+                    medicineId: data.medicineId || null,
+                    scheduledTime: data.scheduledTime || null
                 },
                 actions: [
                     {
@@ -113,6 +155,7 @@ self.addEventListener('message', event => {
 });
 
 // NOTIFICATION CLICK
+
 self.addEventListener('notificationclick', event => {
 
     event.notification.close();
@@ -133,18 +176,16 @@ self.addEventListener('notificationclick', event => {
 
                 if ('focus' in client) {
 
-                    if (notificationData.medicineId) {
 
-                        client.postMessage({
-                            type: 'MEDICINE_NOTIFICATION_CLICK',
-                            medicineId: notificationData.medicineId,
-                            action: event.action
-                        });
+    client.postMessage({
+        type: 'MEDICINE_NOTIFICATION_CLICK',
+        medicineId: notificationData.medicineId || null,
+        scheduledTime: notificationData.scheduledTime || null,
+        action: event.action
+    });
 
-                    }
-
-                    return client.focus();
-                }
+    return client.focus();
+}
             }
 
             if (clients.openWindow) {

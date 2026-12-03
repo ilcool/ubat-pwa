@@ -567,3 +567,616 @@ footer{
     #pwaInstallInstructions strong {
         color: white;
     }
+
+
+/* ==========================================
+   MEDICINE DOSE STATUS V2
+========================================== */
+
+.dose-list {
+    margin-top: 16px;
+    display: grid;
+    gap: 10px;
+}
+
+.dose-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+}
+
+.dose-info .status {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.prn-box {
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+}
+
+.prn-box p {
+    font-size: 13px;
+    margin-top: 0;
+}
+
+@media (max-width: 480px) {
+    .dose-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+/* =========================================
+   MEDICATION HISTORY
+========================================= */
+
+.history-section {
+    margin-top: 30px;
+    padding: 20px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 16px;
+}
+
+.history-header {
+    margin-bottom: 20px;
+}
+
+.history-header h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+}
+
+.history-header p {
+    color: #94a3b8;
+    font-size: 14px;
+    margin: 0;
+}
+
+.history-item {
+    padding: 15px;
+    margin-bottom: 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+.history-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.history-status {
+    color: #4ade80;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.history-details {
+    display: grid;
+    gap: 7px;
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.history-empty {
+    padding: 20px;
+    text-align: center;
+    color: #94a3b8;
+    background: #1e293b;
+    border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+    .history-section {
+        padding: 15px;
+    }
+
+    .history-item-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+/* =========================================
+   CLEAR MEDICATION HISTORY BUTTON
+========================================= */
+
+.history-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 15px;
+}
+
+.clear-history-btn {
+    padding: 10px 15px;
+    background: #991b1b;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.clear-history-btn:hover {
+    background: #b91c1c;
+}
+/* =========================================
+   DELETE SINGLE HISTORY RECORD
+========================================= */
+
+.history-delete-action {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 15px;
+}
+
+.delete-history-btn {
+    padding: 8px 12px;
+    background: #7f1d1d;
+    color: #ffffff;
+    border: 1px solid #b91c1c;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.delete-history-btn:hover {
+    background: #991b1b;
+}
+/* =========================================
+   EXPORT HISTORY BUTTON
+========================================= */
+
+.export-history-btn {
+    padding: 10px 15px;
+    background: #166534;
+    color: #ffffff;
+    border: 1px solid #22c55e;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.export-history-btn:hover {
+    background: #15803d;
+}
+
+.history-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* =========================================
+   DASHBOARD STATISTIK UBAT
+========================================= */
+
+.stats-section {
+    margin: 25px 0;
+    padding: 20px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 16px;
+}
+
+.stats-header {
+    margin-bottom: 20px;
+}
+
+.stats-header h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+}
+
+.stats-header p {
+    color: #94a3b8;
+    font-size: 14px;
+    margin: 0;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.stat-card {
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.stat-blue {
+    background: #172554;
+}
+
+.stat-green {
+    background: #14532d;
+}
+
+.stat-orange {
+    background: #78350f;
+}
+
+.stat-purple {
+    background: #4c1d95;
+}
+
+.stat-icon {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #e2e8f0;
+}
+
+@media (max-width: 700px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 380px) {
+    .stat-card {
+        padding: 13px;
+    }
+
+    .stat-value {
+        font-size: 23px;
+    }
+}
+
+/* =========================================
+   CARTA STATISTIK PENGAMBILAN 7 HARI
+========================================= */
+
+.weekly-chart-section {
+    margin-top: 25px;
+    padding: 18px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+
+.weekly-chart-header {
+    margin-bottom: 18px;
+}
+
+.weekly-chart-header h3 {
+    font-size: 17px;
+    margin: 0 0 7px;
+    color: #f8fafc;
+}
+
+.weekly-chart-header p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.weekly-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: #cbd5e1;
+}
+
+.weekly-chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.legend-taken,
+.legend-pending {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+}
+
+.legend-taken {
+    background: #22c55e;
+}
+
+.legend-pending {
+    background: #f59e0b;
+}
+
+.weekly-chart {
+    display: grid;
+    gap: 16px;
+}
+
+.weekly-chart-row {
+    display: grid;
+    grid-template-columns: 55px 1fr;
+    align-items: center;
+    gap: 12px;
+}
+
+.weekly-chart-label {
+    font-size: 12px;
+    color: #cbd5e1;
+}
+
+.weekly-chart-bars {
+    display: flex;
+    gap: 5px;
+    height: 22px;
+}
+
+.weekly-bar {
+    min-width: 0;
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.3s ease;
+}
+
+.weekly-bar-taken {
+    background: #22c55e;
+}
+
+.weekly-bar-pending {
+    background: #f59e0b;
+}
+
+.weekly-chart-values {
+    grid-column: 2;
+    display: flex;
+    gap: 15px;
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: -8px;
+}
+
+@media (max-width: 480px) {
+    .weekly-chart-section {
+        padding: 14px;
+    }
+
+    .weekly-chart-row {
+        grid-template-columns: 45px 1fr;
+        gap: 8px;
+    }
+}
+
+/* =========================================
+   LAPORAN PEMATUHAN UBAT BULANAN
+========================================= */
+
+.monthly-report-section {
+    margin-top: 25px;
+    padding: 18px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+
+.monthly-report-header {
+    margin-bottom: 18px;
+}
+
+.monthly-report-header h3 {
+    font-size: 17px;
+    margin: 0 0 7px;
+    color: #f8fafc;
+}
+
+.monthly-report-header p {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.monthly-report-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.monthly-report-filter label {
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.monthly-report-filter input {
+    width: 100%;
+    max-width: 250px;
+    padding: 10px;
+    background: #0f172a;
+    color: #ffffff;
+    border: 1px solid #475569;
+    border-radius: 8px;
+}
+
+.monthly-report-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.monthly-report-card {
+    padding: 18px 12px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.monthly-report-value {
+    font-size: 26px;
+    font-weight: bold;
+    color: #4ade80;
+    margin-bottom: 7px;
+}
+
+.monthly-report-label {
+    font-size: 12px;
+    color: #cbd5e1;
+}
+
+@media (max-width: 600px) {
+    .monthly-report-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .monthly-report-card {
+        padding: 15px;
+    }
+}
+
+/* =========================================
+   BUTANG EKSPORT LAPORAN PDF
+========================================= */
+
+.monthly-report-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+
+.monthly-pdf-btn {
+    padding: 11px 17px;
+    background: #166534;
+    color: #ffffff;
+    border: 1px solid #22c55e;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.monthly-pdf-btn:hover {
+    background: #15803d;
+}
+
+@media (max-width: 480px) {
+    .monthly-report-actions {
+        justify-content: stretch;
+    }
+
+    .monthly-pdf-btn {
+        width: 100%;
+    }
+}
+
+/* ============================================
+   BACKUP & RESTORE DATA
+============================================ */
+
+.backup-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+.backup-btn,
+.restore-btn {
+    flex: 1;
+    min-width: 150px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.backup-btn {
+    background: #1e40af;
+    color: #ffffff;
+    border: 1px solid #3b82f6;
+}
+
+.backup-btn:hover {
+    background: #1d4ed8;
+}
+
+.restore-btn {
+    background: #166534;
+    color: #ffffff;
+    border: 1px solid #22c55e;
+}
+
+.restore-btn:hover {
+    background: #15803d;
+}
+
+@media (max-width: 480px) {
+    .backup-actions {
+        flex-direction: column;
+    }
+
+    .backup-btn,
+    .restore-btn {
+        width: 100%;
+    }
+}
+/* ============================================
+   AUTO BACKUP REMINDER
+============================================ */
+
+.backup-reminder {
+    background: #422006;
+    border: 1px solid #d97706;
+    border-radius: 10px;
+    padding: 15px;
+    margin: 15px 0;
+    color: #fef3c7;
+}
+
+.backup-reminder-content strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.backup-reminder-content p {
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.5;
+}
+/* ============================================
+   STATUS BACKUP TERAKHIR
+============================================ */
+
+.backup-status {
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.6;
+}
