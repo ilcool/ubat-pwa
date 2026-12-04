@@ -299,11 +299,12 @@ footer{
 .modal-box{
     width:100%;
     max-width:450px;
+    max-height:90vh;
     background:#0f172a;
     border:1px solid #881337;
     border-radius:17px;
     box-shadow:0 25px 70px rgba(0,0,0,.6);
-    overflow:hidden;
+    overflow-y:auto;
 }
 .modal-head{
     padding:17px;
