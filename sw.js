@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ubat-pwa-v4';
+const CACHE_NAME = 'ubat-pwa-v5';
 
 const APP_FILES = [
     './',
