@@ -125,15 +125,21 @@ function today() {
 // ============================================
 
 
+
+// ============================================
+// RENDER MEDICINES - KAD RINGKAS
+// ============================================
+
 function renderMedicines() {
+
     const container = document.getElementById("medicineList");
     const empty = document.getElementById("emptyState");
     const searchInput = document.getElementById("searchInput");
     const filterInput = document.getElementById("filterStatus");
 
     if (!container || !empty || !searchInput || !filterInput) return;
+
     renderMedicationStatistics();
-    renderMedicationHistory();
 
     const search = searchInput.value.toLowerCase().trim();
     const filter = filterInput.value;
@@ -145,20 +151,21 @@ function renderMedicines() {
             : (med.time ? [med.time] : []);
     }
 
-function isMedicineTaken(med) {
-    const times = getMedicineTimes(med);
+    function isMedicineTaken(med) {
 
-    // PRN tidak mempunyai status selesai harian
-    if (times.length === 0) {
-        return false;
+        const times = getMedicineTimes(med);
+
+        if (times.length === 0) {
+            return false;
+        }
+
+        return times.every(time =>
+            getDoseStatus(med, todayDate, time) === "taken"
+        );
     }
 
-    return times.every(time =>
-        getDoseStatus(med, todayDate, time) === "taken"
-    );
-}
-
     let list = medicines.filter(med => {
+
         const nameMatch = String(med.name || "")
             .toLowerCase()
             .includes(search);
@@ -193,96 +200,99 @@ function isMedicineTaken(med) {
     empty.classList.add("hidden");
 
     container.innerHTML = list.map(med => {
-        const times = getMedicineTimes(med);
+
         const taken = isMedicineTaken(med);
 
-        const timeRows = times.length > 0
-            ? times.map(time => {
-                const doseTaken =
-                    getDoseStatus(med, todayDate, time) === "taken";
-
-                return `
-                    <div class="dose-row">
-                        <div class="dose-info">
-                            <strong>⏰ ${formatTime(time)}</strong>
-                            <div class="status">
-                                ${doseTaken ? "✓ Sudah Diambil" : "⏳ Belum Diambil"}
-                            </div>
-                        </div>
-
-                        <button
-                            class="take-btn ${doseTaken ? "undo" : ""}"
-                            onclick="toggleDoseTaken('${escapeHtml(med.id)}','${escapeHtml(time)}')">
-                            ${doseTaken ? "↩ Batal" : "✓ Tanda Diambil"}
-                        </button>
-                    </div>
-                `;
-            }).join("")
-            : `
-                <div class="prn-box">
-                    <p>💊 Tiada waktu tetap. Rekod apabila ubat diambil.</p>
-                    <button
-                        class="take-btn"
-                        onclick="recordPRNDose('${escapeHtml(med.id)}')">
-                        ＋ Rekod Pengambilan PRN
-                    </button>
-                </div>
-            `;
-
         return `
-            <div class="medicine ${taken ? "taken" : ""}">
+            <div
+                class="medicine medicine-summary"
+                onclick="openMedicineDetails('${escapeHtml(med.id)}')"
+                role="button"
+                tabindex="0">
 
                 <div class="med-head">
-                    <div>
-                        <div class="med-name">
-                            ${escapeHtml(med.name)}
-                        </div>
 
-                        <div class="badge">
-                            ${escapeHtml(med.frequency || "")}
-                        </div>
+                    <div class="med-name">
+                        💊 ${escapeHtml(med.name)}
                     </div>
 
-                    <div class="status">
-                        ${taken ? "✓ Selesai Hari Ini" : "⏰ Belum Selesai"}
-                    </div>
+                    <span class="medicine-status ${taken ? "status-taken" : "status-pending"}">
+                        ${taken ? "✓ Selesai Diambil" : "⏰ Belum Diambil"}
+                    </span>
+
                 </div>
 
-                <div class="details">
-                    <div>
-                        💊 Dos:
-                        <strong>${escapeHtml(med.dosage)}</strong>
-                    </div>
-
-                    <div>
-                        ℹ️ Arahan:
-                        ${escapeHtml(med.instruction || "Tiada Arahan Khas")}
-                    </div>
-                </div>
-
-                <div class="dose-list">
-                    ${timeRows}
-                </div>
-
-                <div class="actions">
-                    <button
-                        class="icon-btn"
-                        title="Edit"
-                        onclick="openEditModal('${escapeHtml(med.id)}')">
-                        ✎
-                    </button>
-
-                    <button
-                        class="icon-btn"
-                        title="Padam"
-                        onclick="deleteMedicine('${escapeHtml(med.id)}')">
-                        🗑
-                    </button>
+                <div class="medicine-card-hint">
+                    Tekan untuk lihat butiran ubat
                 </div>
 
             </div>
         `;
+
     }).join("");
+}
+
+
+
+// ============================================
+// PAPAR / TUTUP PANEL SEJARAH UBAT
+// ============================================
+
+function toggleMedicationHistory() {
+
+    const panel = document.getElementById("historyPanel");
+    const button = document.getElementById("historyToggleButton");
+
+    if (!panel || !button) return;
+
+    const willOpen = panel.classList.contains("hidden");
+
+    panel.classList.toggle("hidden");
+
+    if (willOpen) {
+        populateHistoryMedicineOptions();
+        button.textContent = "📁 Tutup Sejarah";
+    } else {
+        button.textContent = "📂 Papar Sejarah";
+    }
+}
+
+
+// ============================================
+// SENARAI PILIHAN NAMA UBAT
+// ============================================
+
+function populateHistoryMedicineOptions() {
+
+    const select = document.getElementById("searchHistoryInput");
+
+    if (!select) return;
+
+    const currentValue = select.value || "all";
+
+    const names = [...new Set([
+        ...medicines.map(med => med.name),
+        ...medicationHistory.map(item => item.medicineName)
+    ])]
+    .filter(name => String(name || "").trim() !== "")
+    .sort((a, b) => a.localeCompare(b));
+
+    select.innerHTML = '<option value="all">Semua Ubat</option>';
+
+    names.forEach(name => {
+
+        const option = document.createElement("option");
+
+        option.value = name;
+        option.textContent = name;
+
+        select.appendChild(option);
+
+    });
+
+    if ([...select.options].some(option => option.value === currentValue)) {
+        select.value = currentValue;
+    }
 }
 
 
@@ -292,59 +302,50 @@ function isMedicineTaken(med) {
 
 function renderMedicationHistory() {
 
-    const container = document.getElementById(
-        "medicationHistoryList"
+    const container = document.getElementById("medicationHistoryList");
+
+    if (!container) return;
+
+    const searchInput = document.getElementById("searchHistoryInput");
+
+    const selectedMedicine = searchInput
+        ? searchInput.value
+        : "all";
+
+    const dateInput = document.getElementById("filterHistoryDate");
+
+    const selectedDate = dateInput
+        ? dateInput.value
+        : "";
+
+    const filteredHistory = medicationHistory.filter(item => {
+
+        const nameMatch =
+            selectedMedicine === "all" ||
+            String(item.medicineName || "").toLowerCase() ===
+            selectedMedicine.toLowerCase();
+
+        const dateMatch =
+            !selectedDate || item.date === selectedDate;
+
+        return nameMatch && dateMatch;
+
+    });
+
+    if (filteredHistory.length === 0) {
+
+        container.innerHTML = `
+            <div class="history-empty">
+                Tiada rekod sejarah untuk pilihan ini.
+            </div>
+        `;
+
+        return;
+    }
+
+    const history = [...filteredHistory].sort((a, b) =>
+        new Date(b.takenAt) - new Date(a.takenAt)
     );
-
-if (!container) return;
-
-// ============================================
-// CARIAN NAMA UBAT DAN PENAPIS TARIKH
-// ============================================
-
-// Dapatkan kata carian
-const searchInput = document.getElementById("searchHistoryInput");
-
-const search = searchInput
-    ? searchInput.value.toLowerCase().trim()
-    : "";
-
-// Dapatkan tarikh pilihan
-const dateInput = document.getElementById("filterHistoryDate");
-
-const selectedDate = dateInput
-    ? dateInput.value
-    : "";
-
-// Tapis sejarah mengikut nama dan tarikh
-const filteredHistory = medicationHistory.filter(item => {
-
-    const nameMatch = String(item.medicineName || "")
-        .toLowerCase()
-        .includes(search);
-
-    const dateMatch = !selectedDate ||
-        item.date === selectedDate;
-
-    return nameMatch && dateMatch;
-});
-
-if (filteredHistory.length === 0) {
-    container.innerHTML = `
-        <div class="history-empty">
-            ${search
-                ? "Tiada rekod ubat yang sepadan."
-                : "Tiada sejarah pengambilan ubat."
-            }
-        </div>
-    `;
-    return;
-}
-
-// Susun rekod terkini dahulu
-const history = [...filteredHistory].sort((a, b) =>
-    new Date(b.takenAt) - new Date(a.takenAt)
-);
 
     container.innerHTML = history.map(item => {
 
@@ -383,6 +384,7 @@ const history = [...filteredHistory].sort((a, b) =>
                 </div>
 
                 <div class="history-details">
+
                     <div>
                         Dos: ${escapeHtml(item.dosage)}
                     </div>
@@ -398,15 +400,18 @@ const history = [...filteredHistory].sort((a, b) =>
                     <div>
                         Waktu Sebenar: ${timeText}
                     </div>
+
                 </div>
 
                 <div class="history-delete-action">
+
                     <button
                         type="button"
                         class="delete-history-btn"
                         onclick="deleteMedicationHistory('${item.id}')">
                         🗑️ Padam Rekod
                     </button>
+
                 </div>
 
             </div>
@@ -1072,6 +1077,182 @@ function openAddModal() {
 // ============================================
 
 
+// ============================================
+// POPUP BUTIRAN UBAT
+// ============================================
+
+function openMedicineDetails(id) {
+
+    const med = medicines.find(m => m.id === id);
+
+    if (!med) return;
+
+    const modal = document.getElementById("medicineDetailsModal");
+    const content = document.getElementById("medicineDetailsContent");
+
+    if (!modal || !content) return;
+
+    modal.dataset.medicineId = med.id;
+
+    const times = Array.isArray(med.times)
+        ? med.times
+        : (med.time ? [med.time] : []);
+
+    const todayDate = today();
+
+    const timeRows = times.length > 0
+        ? times.map(time => {
+
+            const doseTaken =
+                getDoseStatus(med, todayDate, time) === "taken";
+
+            return `
+                <div class="dose-row">
+
+                    <div class="dose-info">
+                        <strong>⏰ ${formatTime(time)}</strong>
+
+                        <div class="status">
+                            ${doseTaken ? "✓ Sudah Diambil" : "⏳ Belum Diambil"}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="take-btn ${doseTaken ? "undo" : ""}"
+                        onclick="handleDetailsDose('${escapeHtml(med.id)}','${escapeHtml(time)}')">
+                        ${doseTaken ? "↩ Batal" : "✓ Tanda Diambil"}
+                    </button>
+
+                </div>
+            `;
+
+        }).join("")
+        : `
+            <div class="prn-box">
+                <p>💊 Tiada waktu tetap. Rekod apabila ubat diambil.</p>
+
+                <button
+                    type="button"
+                    class="take-btn"
+                    onclick="handleDetailsPRN('${escapeHtml(med.id)}')">
+                    ＋ Rekod Pengambilan PRN
+                </button>
+            </div>
+        `;
+
+    content.innerHTML = `
+
+        <div class="details">
+
+            <div>
+                💊 Nama Ubat:
+                <strong>${escapeHtml(med.name)}</strong>
+            </div>
+
+            <div>
+                Dos:
+                <strong>${escapeHtml(med.dosage)}</strong>
+            </div>
+
+            <div>
+                Kekerapan:
+                <strong>${escapeHtml(med.frequency || "-")}</strong>
+            </div>
+
+            <div>
+                Arahan:
+                ${escapeHtml(med.instruction || "Tiada Arahan Khas")}
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h3>⏰ Masa Pengambilan</h3>
+
+        <div class="dose-list">
+            ${timeRows}
+        </div>
+    `;
+
+    modal.classList.remove("hidden");
+}
+
+
+// ============================================
+// TUTUP POPUP BUTIRAN UBAT
+// ============================================
+
+function closeMedicineDetails() {
+
+    const modal = document.getElementById("medicineDetailsModal");
+
+    if (!modal) return;
+
+    modal.classList.add("hidden");
+}
+
+
+// ============================================
+// KEMASKINI DOS DARI POPUP
+// ============================================
+
+function handleDetailsDose(id, time) {
+
+    toggleDoseTaken(id, time);
+
+    openMedicineDetails(id);
+}
+
+
+// ============================================
+// REKOD PRN DARI POPUP
+// ============================================
+
+function handleDetailsPRN(id) {
+
+    recordPRNDose(id);
+
+    openMedicineDetails(id);
+}
+
+
+// ============================================
+// EDIT UBAT DARI POPUP
+// ============================================
+
+function editMedicineFromDetails() {
+
+    const modal = document.getElementById("medicineDetailsModal");
+
+    if (!modal) return;
+
+    const id = modal.dataset.medicineId;
+
+    closeMedicineDetails();
+
+    openEditModal(id);
+}
+
+
+// ============================================
+// PADAM UBAT DARI POPUP
+// ============================================
+
+function deleteMedicineFromDetails() {
+
+    const modal = document.getElementById("medicineDetailsModal");
+
+    if (!modal) return;
+
+    const id = modal.dataset.medicineId;
+
+    closeMedicineDetails();
+
+    deleteMedicine(id);
+}
+
 function openEditModal(id) {
     const med = medicines.find(m => m.id === id);
 
@@ -1097,13 +1278,10 @@ function openEditModal(id) {
         .classList.remove("hidden");
 }
 
-
-
 function closeModal() {
     document.getElementById("medModal")
         .classList.add("hidden");
 }
-
 
 // ============================================
 // FORM SUBMIT

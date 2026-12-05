@@ -1181,3 +1181,249 @@ footer{
     font-size: 13px;
     line-height: 1.6;
 }
+
+/* =========================================
+   MOBILE - BORANG TAMBAH / EDIT UBAT
+========================================= */
+
+@media (max-width: 600px) {
+    .modal {
+        align-items: flex-start;
+        justify-content: center;
+        padding: 10px;
+    }
+
+    .modal-box {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .form {
+        padding: 16px;
+    }
+}
+
+/* =========================================
+   SEJARAH UBAT - PAPAR / TUTUP
+========================================= */
+
+.history-toggle {
+    margin: 15px 0;
+    text-align: center;
+}
+
+.history-toggle-btn {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #881337;
+    border-radius: 10px;
+    background: #4c0519;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.history-toggle-btn:hover {
+    background: #881337;
+}
+
+/* PANEL SEJARAH */
+
+#historyPanel {
+    margin-top: 15px;
+}
+
+/* CARIAN NAMA UBAT */
+
+.history-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.history-search select {
+    flex: 1;
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #f8fafc;
+}
+
+.history-search-btn {
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #be123c;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.history-search-btn:hover {
+    background: #9f1239;
+}
+
+/* PENAPIS TARIKH */
+
+.history-date-filter {
+    margin-bottom: 15px;
+}
+
+.history-date-filter input {
+    padding: 10px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #f8fafc;
+}
+
+/* PAPARAN TELEFON */
+
+@media (max-width: 600px) {
+
+    .history-search {
+        flex-direction: column;
+    }
+
+    .history-search select,
+    .history-search-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .history-date-filter input {
+        width: 100%;
+        min-height: 44px;
+    }
+
+}
+
+/* =========================================
+   KAD RINGKAS SENARAI UBAT
+========================================= */
+
+.medicine-summary {
+    cursor: pointer;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #0f172a;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.medicine-summary:hover {
+    border-color: #be123c;
+    background: #172033;
+}
+
+.medicine-summary:focus-visible {
+    outline: 2px solid #fb7185;
+    outline-offset: 3px;
+}
+
+.medicine-summary .med-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.medicine-summary .med-name {
+    font-size: 16px;
+    font-weight: bold;
+    color: #f8fafc;
+}
+
+.medicine-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-taken {
+    background: #14532d;
+    color: #86efac;
+}
+
+.status-pending {
+    background: #78350f;
+    color: #fde68a;
+}
+
+.medicine-card-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* =========================================
+   POPUP BUTIRAN UBAT
+========================================= */
+
+.medicine-details-modal {
+    max-width: 500px;
+}
+
+.medicine-details-modal .details {
+    display: grid;
+    gap: 12px;
+    color: #cbd5e1;
+    line-height: 1.6;
+}
+
+.medicine-details-modal .details strong {
+    color: #f8fafc;
+}
+
+.medicine-details-modal h3 {
+    color: #f8fafc;
+    font-size: 15px;
+    margin: 16px 0 12px;
+}
+
+.medicine-details-modal .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 20px 20px;
+}
+
+.medicine-details-modal .form-actions button {
+    flex: 1;
+    min-width: 75px;
+}
+
+.medicine-details-modal hr {
+    border: 0;
+    border-top: 1px solid #334155;
+    margin: 18px 0;
+}
+
+/* PAPARAN TELEFON */
+
+@media (max-width: 600px) {
+
+    .medicine-summary .med-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .medicine-details-modal {
+        max-width: 100%;
+    }
+
+    .medicine-details-modal .form-actions {
+        padding: 0 16px 16px;
+    }
+
+}

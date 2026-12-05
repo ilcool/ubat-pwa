@@ -38,7 +38,16 @@
 </div>
 </header>
 
-<main class="container">
+<<div id="medicineList" class="medicine-list"></div>
+
+<div id="emptyState" class="empty hidden">
+    <div class="empty-icon">💊</div>
+    <h3>Tiada Rekod Ubat</h3>
+    <p>Tambah ubat pertama anda untuk mula menggunakan sistem peringatan.</p>
+    <button class="add-btn" onclick="openAddModal()">
+        ＋ Tambah Ubat
+    </button>
+</div>main class="container">
 
 <div class="warning">
     ⚠️ <strong>AMARAN & PANDUAN PENTING:</strong><br>
@@ -253,46 +262,77 @@
         <h2>📋 Sejarah Pengambilan Ubat</h2>
         <p>Rekod semua pengambilan ubat anda.</p>
     </div>
-<!-- CARIAN SEJARAH UBAT -->
-<div class="history-search">
-    <input
-        type="text"
-        id="searchHistoryInput"
-        placeholder="🔍 Cari nama ubat..."
-        oninput="renderMedicationHistory()">
-</div>
 
-<!-- PENAPIS TARIKH -->
-<div class="history-date-filter">
-    <label for="filterHistoryDate">
-        📅 Pilih Tarikh:
-    </label>
-
-    <input
-        type="date"
-        id="filterHistoryDate"
-        onchange="renderMedicationHistory()">
-</div>
-
-<div class="history-actions">
-
+<!-- BUTANG PAPAR / TUTUP SEJARAH -->
+<div class="history-toggle">
     <button
         type="button"
-        class="export-history-btn"
-        onclick="exportMedicationHistory()">
-        📥 Eksport CSV
+        id="historyToggleButton"
+        class="history-toggle-btn"
+        onclick="toggleMedicationHistory()">
+        📂 Papar Sejarah
     </button>
+</div>
 
-    <button
-        type="button"
-        class="clear-history-btn"
-        onclick="clearMedicationHistory()">
-        🗑️ Padam Semua Sejarah
-    </button>
+<!-- PANEL SEJARAH (TERTUTUP PADA AWAL) -->
+<div id="historyPanel" class="hidden">
+
+    <!-- CARIAN SEJARAH UBAT -->
+    <div class="history-search">
+
+        <select id="searchHistoryInput">
+            <option value="all">Semua Ubat</option>
+        </select>
+
+        <button
+            type="button"
+            class="history-search-btn"
+            onclick="renderMedicationHistory()">
+            🔍 Cari
+        </button>
+
+    </div>
+
+    <!-- PENAPIS TARIKH -->
+    <div class="history-date-filter">
+        <label for="filterHistoryDate">
+            📅 Pilih Tarikh:
+        </label>
+
+        <input
+            type="date"
+            id="filterHistoryDate">
+    </div>
+
+    <!-- TINDAKAN SEJARAH -->
+    <div class="history-actions">
+
+        <button
+            type="button"
+            class="export-history-btn"
+            onclick="exportMedicationHistory()">
+            📥 Eksport CSV
+        </button>
+
+        <button
+            type="button"
+            class="clear-history-btn"
+            onclick="clearMedicationHistory()">
+            🗑️ Padam Semua Sejarah
+        </button>
+
+    </div>
+
+    <!-- SENARAI SEJARAH -->
+    <div id="medicationHistoryList">
+        <div class="history-empty">
+            Pilih nama ubat atau Semua Ubat, kemudian tekan Cari.
+        </div>
+    </div>
 
 </div>
 
-<!-- BACKUP & RESTORE DATA -->
+<!-- BACKUP & RESTORE DATA (KEKAL DI LUAR PANEL) -->
 <div class="backup-actions">
 
     <button
@@ -323,12 +363,6 @@
     💾 Belum ada rekod backup.
 </div>
 
-<div id="medicationHistoryList">
-    <div class="history-empty">
-        Tiada sejarah pengambilan ubat.
-    </div>
-</div>
-
 </div>
 
 </section>
@@ -340,6 +374,61 @@
     Data disimpan secara tempatan pada peranti anda.
 </footer>
 
+
+<!-- =========================================
+     POPUP BUTIRAN UBAT
+========================================= -->
+
+<div id="medicineDetailsModal" class="modal hidden">
+
+    <div class="modal-box medicine-details-modal">
+
+        <div class="modal-head">
+            <h2>💊 Butiran Ubat</h2>
+
+            <button
+                type="button"
+                class="close"
+                onclick="closeMedicineDetails()">
+                ×
+            </button>
+        </div>
+
+        <!-- MAKLUMAT UBAT -->
+        <div
+            id="medicineDetailsContent"
+            class="form">
+        </div>
+
+        <!-- BUTANG TINDAKAN -->
+        <div class="form-actions">
+
+            <button
+                type="button"
+                class="cancel"
+                onclick="closeMedicineDetails()">
+                Batal
+            </button>
+
+            <button
+                type="button"
+                class="save"
+                onclick="editMedicineFromDetails()">
+                ✎ Edit
+            </button>
+
+            <button
+                type="button"
+                class="delete-history-btn"
+                onclick="deleteMedicineFromDetails()">
+                🗑️ Padam
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
 
 <!-- ADD / EDIT MODAL -->
 
