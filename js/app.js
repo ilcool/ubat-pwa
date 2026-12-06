@@ -436,12 +436,7 @@ function renderMedicationStatistics() {
 
     medicines.forEach(med => {
 
-    // PRN tidak mempunyai dos berjadual
-    if (med.frequency === "Mengikut Keperluan (PRN)") {
-        return;
-    }
-
-    const times = Array.isArray(med.times)
+        const times = Array.isArray(med.times)
             ? med.times
             : (med.time ? [med.time] : []);
 
@@ -524,7 +519,6 @@ function renderWeeklyMedicationChart() {
                 ? med.times
                 : (med.time ? [med.time] : []);
 
-            // PRN tidak dikira sebagai dos berjadual
             times.forEach(time => {
 
                 const status = getDoseStatus(
@@ -661,7 +655,6 @@ function renderMonthlyMedicationReport() {
             ? med.times
             : (med.time ? [med.time] : []);
 
-        // PRN tidak dikira sebagai dos berjadual
         times.forEach(time => {
 
             for (
@@ -1001,11 +994,13 @@ function exportMedicationHistory() {
     alert("Fail CSV berjaya dieksport.");
 }
 
+
 // ============================================
 // DYNAMIC DOSE TIME FIELDS
 // ============================================
 
 function updateDoseTimeFields(existingTimes = []) {
+
     const frequency = document.getElementById("inputFrequency").value;
     const container = document.getElementById("doseTimesContainer");
     const fields = document.getElementById("doseTimeFields");
@@ -1016,12 +1011,6 @@ function updateDoseTimeFields(existingTimes = []) {
 
     if (frequency === "2 Kali Sehari") count = 2;
     if (frequency === "3 Kali Sehari") count = 3;
-
-    if (frequency === "Mengikut Keperluan (PRN)") {
-        container.classList.add("hidden");
-        fields.innerHTML = "";
-        return;
-    }
 
     container.classList.remove("hidden");
 
@@ -1044,7 +1033,12 @@ function updateDoseTimeFields(existingTimes = []) {
 }
 
 
+// ============================================
+// DAPATKAN WAKTU PENGAMBILAN
+// ============================================
+
 function getDoseTimes() {
+
     return Array.from(
         document.querySelectorAll(".dose-time-input")
     )
@@ -1075,6 +1069,7 @@ function openAddModal() {
 // ============================================
 // EDIT MEDICINE
 // ============================================
+
 
 
 // ============================================
@@ -1129,16 +1124,7 @@ function openMedicineDetails(id) {
 
         }).join("")
         : `
-            <div class="prn-box">
-                <p>💊 Tiada waktu tetap. Rekod apabila ubat diambil.</p>
-
-                <button
-                    type="button"
-                    class="take-btn"
-                    onclick="handleDetailsPRN('${escapeHtml(med.id)}')">
-                    ＋ Rekod Pengambilan PRN
-                </button>
-            </div>
+            <p>Tiada waktu pengambilan ditetapkan.</p>
         `;
 
     content.innerHTML = `
@@ -1201,18 +1187,6 @@ function closeMedicineDetails() {
 function handleDetailsDose(id, time) {
 
     toggleDoseTaken(id, time);
-
-    openMedicineDetails(id);
-}
-
-
-// ============================================
-// REKOD PRN DARI POPUP
-// ============================================
-
-function handleDetailsPRN(id) {
-
-    recordPRNDose(id);
 
     openMedicineDetails(id);
 }
@@ -1287,7 +1261,6 @@ function closeModal() {
 // FORM SUBMIT
 // ============================================
 
-
 function handleFormSubmit(event) {
     event.preventDefault();
 
@@ -1299,14 +1272,13 @@ function handleFormSubmit(event) {
 
     const times = getDoseTimes();
 
-    const isPRN = frequency === "Mengikut Keperluan (PRN)";
-
     if (!name || !dosage) return;
 
-    if (!isPRN && times.length !== (
+    const requiredCount =
         frequency === "2 Kali Sehari" ? 2 :
-        frequency === "3 Kali Sehari" ? 3 : 1
-    )) {
+        frequency === "3 Kali Sehari" ? 3 : 1;
+
+    if (times.length !== requiredCount) {
         showToast("Sila lengkapkan semua waktu pengambilan.");
         return;
     }
@@ -1346,7 +1318,6 @@ function handleFormSubmit(event) {
 
     showToast("Rekod ubat berjaya disimpan.");
 }
-
 
 // ============================================
 // DOSE STATUS V2
@@ -1432,31 +1403,6 @@ function toggleDoseTaken(id, time) {
 }
 
 
-function recordPRNDose(id) {
-    const med = medicines.find(m => m.id === id);
-
-    if (!med) return;
-
-    const now = new Date();
-
-    medicationHistory.push({
-        id: "history_" + Date.now(),
-        medicineId: med.id,
-        medicineName: med.name,
-        dosage: med.dosage,
-        date: today(),
-        scheduledTime: "PRN",
-        takenAt: now.toISOString(),
-        status: "taken"
-    });
-
-    saveHistory();
-    renderMedicines();
-
-    showToast("Pengambilan PRN berjaya direkodkan.");
-}
-
-
 // ============================================
 // DELETE MEDICINE
 // ============================================
@@ -1478,6 +1424,7 @@ function deleteMedicine(id) {
 
 
 
+
 // ============================================
 // ALARM CHECK V2
 // ============================================
@@ -1492,11 +1439,6 @@ function checkAlarms() {
 
     medicines.forEach(med => {
 
-        // PRN tiada waktu alarm tetap
-        if (
-            med.frequency === "Mengikut Keperluan (PRN)"
-        ) return;
-
         const times = Array.isArray(med.times)
             ? med.times
             : (med.time ? [med.time] : []);
@@ -1505,7 +1447,6 @@ function checkAlarms() {
 
             if (!time) return;
 
-            // Semak status setiap dos
             if (
                 getDoseStatus(med, todayDate, time) === "taken"
             ) return;
@@ -1587,41 +1528,34 @@ async function requestNotifications() {
 }
 
 
+
 // ============================================
 // SEND MEDICINE NOTIFICATION
 // ============================================
-
-
 
 function sendMedicineNotification(med, diffMin, time) {
     if (!("serviceWorker" in navigator)) return;
 
     navigator.serviceWorker.ready.then(registration => {
 
-        const isPRN = med.frequency === "Mengikut Keperluan (PRN)";
-
-        const formattedTime = isPRN
-            ? "PRN"
-            : formatTime(time);
+        const formattedTime = formatTime(time);
 
         const title = diffMin > 0
             ? `Peringatan Ubat: ${med.name}`
             : `Masa Ambil Ubat: ${med.name}`;
 
-        const body = isPRN
-            ? `Dos: ${med.dosage} • Mengikut Keperluan (PRN)`
-            : diffMin > 0
-                ? `Dos: ${med.dosage} • ${formattedTime} • ${diffMin} minit lagi`
-                : `Dos: ${med.dosage} • Waktu ${formattedTime} sekarang`;
+        const body = diffMin > 0
+            ? `Dos: ${med.dosage} • ${formattedTime} • ${diffMin} minit lagi`
+            : `Dos: ${med.dosage} • Waktu ${formattedTime} sekarang`;
 
-        if (registration.active) {       
+        if (registration.active) {
             registration.active.postMessage({
                 type: "MEDICINE_NOTIFICATION",
                 title: title,
                 body: body,
                 medicineId: med.id,
-                scheduledTime: isPRN ? "PRN" : time,
-                tag: `medicine-${med.id}-${today()}-${isPRN ? "PRN" : time}`
+                scheduledTime: time,
+                tag: `medicine-${med.id}-${today()}-${time}`
             });
         }
 
@@ -2056,18 +1990,14 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.addEventListener("message", event => {
 
         const data = event.data;
-        
+
         if (!data || data.type !== "MEDICINE_NOTIFICATION_CLICK") {
             return;
         }
 
         if (data.action !== "taken") return;
 
-        if (data.scheduledTime === "PRN") {
-
-            recordPRNDose(data.medicineId);
-
-        } else if (data.scheduledTime) {
+        if (data.scheduledTime) {
 
             toggleDoseTaken(
                 data.medicineId,
@@ -2079,6 +2009,7 @@ if ("serviceWorker" in navigator) {
     });
 
 }
+
 
 // ============================================
 // SERVICE WORKER
