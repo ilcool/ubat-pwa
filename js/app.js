@@ -203,6 +203,30 @@ function renderMedicines() {
 
         const taken = isMedicineTaken(med);
 
+        const timeRows = times.length > 0
+            ? times.map(time => {
+                const doseTaken =
+                    getDoseStatus(med, todayDate, time) === "taken";
+
+                return `
+                    <div class="dose-row">
+                        <div class="dose-info">
+                            <strong>⏰ ${formatTime(time)}</strong>
+                            <div class="status">
+                                ${doseTaken ? "✓ Sudah Diambil" : "⏳ Belum Diambil"}
+                            </div>
+                        </div>
+
+                        <button
+                            class="take-btn ${doseTaken ? "undo" : ""}"
+                            onclick="toggleDoseTaken('${escapeHtml(med.id)}','${escapeHtml(time)}')">
+                            ${doseTaken ? "↩ Batal" : "✓ Tanda Diambil"}
+                        </button>
+                    </div>
+                `;
+            }).join("")
+            : "";
+
         return `
             <div
                 class="medicine medicine-summary"
@@ -428,7 +452,6 @@ function renderMedicationStatistics() {
 
     const currentDate = today();
 
-    // Jumlah ubat berdaftar
     const totalMedicine = medicines.length;
 
     let takenToday = 0;
@@ -458,14 +481,12 @@ function renderMedicationStatistics() {
 
     });
 
-    // Kira peratus pematuhan
     const totalScheduled = takenToday + pendingToday;
 
     const compliance = totalScheduled > 0
         ? Math.round((takenToday / totalScheduled) * 100)
         : 0;
 
-    // Paparkan statistik
     document.getElementById("statTotalMedicine").textContent =
         totalMedicine;
 
@@ -481,7 +502,6 @@ function renderMedicationStatistics() {
     renderWeeklyMedicationChart();
     renderMonthlyMedicationReport();
 }
-
 // ============================================
 // CARTA STATISTIK PENGAMBILAN 7 HARI
 // ============================================
@@ -1402,6 +1422,8 @@ function toggleDoseTaken(id, time) {
     renderMedicines();
 }
 
+function updateDoseTimeFields(existingTimes = [])
+
 
 // ============================================
 // DELETE MEDICINE
@@ -1563,9 +1585,6 @@ function sendMedicineNotification(med, diffMin, time) {
         console.error("Gagal menghantar notifikasi PWA:", error);
     });
 }
-
-
-
 
 // ============================================
 // TEST NOTIFICATION
