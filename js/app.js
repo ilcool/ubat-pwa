@@ -201,7 +201,11 @@ function renderMedicines() {
 
     container.innerHTML = list.map(med => {
 
-        const taken = isMedicineTaken(med);
+    const times = Array.isArray(med.times)
+        ? med.times
+        : (med.time ? [med.time] : []);
+
+    const taken = isMedicineTaken(med);
 
         const timeRows = times.length > 0
             ? times.map(time => {
@@ -499,29 +503,76 @@ function renderMedicationStatistics() {
     document.getElementById("statCompliance").textContent =
         compliance + "%";
 
-    renderWeeklyMedicationChart();
     renderMonthlyMedicationReport();
 }
+
 // ============================================
-// CARTA STATISTIK PENGAMBILAN 7 HARI
+// MEDICATION CHART - WEEKLY / MONTHLY / YEARLY
 // ============================================
 
-function renderWeeklyMedicationChart() {
 
-    const container = document.getElementById(
-        "weeklyMedicationChart"
-    );
+function openMedicationChart(period) {
+
+    const modal = document.getElementById("medicationChartModal");
+    const title = document.getElementById("medicationChartTitle");
+    const picker = document.getElementById("monthlyChartPicker");
+    const monthInput = document.getElementById("medicationChartMonth");
+
+    if (!modal || !title) return;
+
+    const now = new Date();
+
+    if (period === "weekly") {
+        title.textContent = "📊 Statistik Mingguan";
+    } else if (period === "monthly") {
+        title.textContent = "📊 Statistik Bulanan";
+    } else if (period === "yearly") {
+        title.textContent = "📊 Statistik Tahunan - " + now.getFullYear();
+    }
+
+    // Papar pemilih bulan untuk Monthly sahaja
+    if (picker) {
+        picker.style.display = period === "monthly" ? "block" : "none";
+    }
+
+    // Tetapkan bulan semasa apabila popup Monthly dibuka
+    if (period === "monthly" && monthInput) {
+        monthInput.value =
+            now.getFullYear() + "-" +
+            String(now.getMonth() + 1).padStart(2, "0");
+    }
+
+    renderMedicationChart(period);
+
+    modal.classList.remove("hidden");
+}
+
+
+
+function closeMedicationChart() {
+
+    const modal = document.getElementById("medicationChartModal");
+
+    if (modal) {
+        modal.classList.add("hidden");
+    }
+}
+
+
+function renderMedicationChart(period) {
+
+    const container = document.getElementById("medicationChartContent");
 
     if (!container) return;
 
-    const weeklyData = [];
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
 
-    // Kira statistik untuk 7 hari terkini
-    for (let i = 6; i >= 0; i--) {
+    const currentYear = todayDate.getFullYear();
+    const currentMonth = todayDate.getMonth();
+    const currentDay = todayDate.getDate();
 
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() - i);
+    function countDoses(date) {
 
         const dateKey = [
             date.getFullYear(),
@@ -534,18 +585,13 @@ function renderWeeklyMedicationChart() {
 
         medicines.forEach(med => {
 
-            // Dapatkan waktu dos berjadual
             const times = Array.isArray(med.times)
                 ? med.times
                 : (med.time ? [med.time] : []);
 
             times.forEach(time => {
 
-                const status = getDoseStatus(
-    med,
-    dateKey,
-    time
-);
+                const status = getDoseStatus(med, dateKey, time);
 
                 if (status === "taken") {
                     taken++;
@@ -557,37 +603,152 @@ function renderWeeklyMedicationChart() {
 
         });
 
-        const dayLabel = date.toLocaleDateString(
-            "ms-MY",
-            { weekday: "short" }
-        );
+        return { taken, pending };
+    }
 
-        weeklyData.push({
-            label: dayLabel,
-            taken,
-            pending
-        });
+
+    const chartData = [];
+
+
+    // WEEKLY: 7 hari termasuk hari ini
+    if (period === "weekly") {
+
+        for (let i = 6; i >= 0; i--) {
+
+            const date = new Date(todayDate);
+            date.setDate(date.getDate() - i);
+
+            const counts = countDoses(date);
+
+            chartData.push({
+                label: date.toLocaleDateString("ms-MY", {
+                    weekday: "short",
+                    day: "numeric"
+                }),
+                ...counts
+            });
+
+        }
 
     }
 
-    // Paparkan carta
-    container.innerHTML = weeklyData.map(day => {
 
-        const total = day.taken + day.pending;
+ 
+    // MONTHLY: Mengikut bulan dan tahun yang dipilih
+    else if (period === "monthly") {
+
+        const monthInput = document.getElementById("medicationChartMonth");
+
+        const selectedValue = monthInput && monthInput.value
+            ? monthInput.value
+            : `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+
+        const [selectedYear, selectedMonth] = selectedValue
+            .split("-")
+            .map(Number);
+
+        const daysInMonth = new Date(
+            selectedYear,
+            selectedMonth,
+            0
+        ).getDate();
+
+        const lastDay =
+            selectedYear === currentYear &&
+            selectedMonth === currentMonth + 1
+                ? currentDay
+                : daysInMonth;
+
+        for (let day = 1; day <= lastDay; day++) {
+
+            const date = new Date(
+                selectedYear,
+                selectedMonth - 1,
+                day
+            );
+
+            const counts = countDoses(date);
+
+            chartData.push({
+                label: String(day),
+                ...counts
+            });
+
+        }
+
+    }
+
+
+
+    // YEARLY: Januari hingga bulan semasa
+    else if (period === "yearly") {
+
+        for (let month = 0; month <= currentMonth; month++) {
+
+            const daysInMonth = new Date(
+                currentYear,
+                month + 1,
+                0
+            ).getDate();
+
+            const lastDay = month === currentMonth
+                ? currentDay
+                : daysInMonth;
+
+            let taken = 0;
+            let pending = 0;
+
+            for (let day = 1; day <= lastDay; day++) {
+
+                const date = new Date(currentYear, month, day);
+                const counts = countDoses(date);
+
+                taken += counts.taken;
+                pending += counts.pending;
+
+            }
+
+            chartData.push({
+                label: new Date(currentYear, month, 1)
+                    .toLocaleDateString("ms-MY", { month: "short" }),
+                taken,
+                pending
+            });
+
+        }
+
+    }
+
+
+    if (chartData.length === 0) {
+
+        container.innerHTML = `
+            <div class="history-empty">
+                Tiada data statistik untuk dipaparkan.
+            </div>
+        `;
+
+        return;
+    }
+
+
+    container.innerHTML = chartData.map(item => {
+
+        const total = item.taken + item.pending;
 
         const takenWidth = total > 0
-            ? (day.taken / total) * 100
+            ? (item.taken / total) * 100
             : 0;
 
         const pendingWidth = total > 0
-            ? (day.pending / total) * 100
+            ? (item.pending / total) * 100
             : 0;
 
         return `
             <div class="weekly-chart-row">
 
                 <div class="weekly-chart-label">
-                    ${day.label}
+                    ${item.label}
                 </div>
 
                 <div class="weekly-chart-bars">
@@ -605,8 +766,8 @@ function renderWeeklyMedicationChart() {
                 </div>
 
                 <div class="weekly-chart-values">
-                    <span>✓ Diambil: ${day.taken}</span>
-                    <span>⏰ Belum: ${day.pending}</span>
+                    <span>✓ Diambil: ${item.taken}</span>
+                    <span>⏰ Belum: ${item.pending}</span>
                 </div>
 
             </div>
@@ -615,6 +776,7 @@ function renderWeeklyMedicationChart() {
     }).join("");
 
 }
+
 
 // ============================================
 // LAPORAN PEMATUHAN UBAT BULANAN
@@ -1200,6 +1362,7 @@ function closeMedicineDetails() {
 }
 
 
+
 // ============================================
 // KEMASKINI DOS DARI POPUP
 // ============================================
@@ -1208,8 +1371,13 @@ function handleDetailsDose(id, time) {
 
     toggleDoseTaken(id, time);
 
-    openMedicineDetails(id);
+    const modal = document.getElementById("medicineDetailsModal");
+
+    if (modal) {
+        modal.classList.add("hidden");
+    }
 }
+
 
 
 // ============================================
@@ -1422,7 +1590,6 @@ function toggleDoseTaken(id, time) {
     renderMedicines();
 }
 
-function updateDoseTimeFields(existingTimes = [])
 
 
 // ============================================

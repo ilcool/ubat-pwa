@@ -969,6 +969,56 @@ footer{
 }
 
 /* =========================================
+   PILIHAN TEMPOH CARTA STATISTIK
+========================================= */
+
+.chart-period-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.chart-period-buttons button {
+    flex: 1;
+    min-width: 90px;
+    padding: 11px 14px;
+    border: 1px solid #475569;
+    border-radius: 9px;
+    background: #334155;
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.chart-period-buttons button:hover {
+    background: #475569;
+}
+
+/* POPUP CARTA */
+
+#medicationChartModal .modal-box {
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+#medicationChartContent {
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+@media (max-width: 480px) {
+    .chart-period-buttons button {
+        min-width: 80px;
+        padding: 10px 8px;
+        font-size: 12px;
+    }
+}
+
+/* =========================================
    LAPORAN PEMATUHAN UBAT BULANAN
 ========================================= */
 

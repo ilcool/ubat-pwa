@@ -47,7 +47,11 @@
     <button class="add-btn" onclick="openAddModal()">
         ＋ Tambah Ubat
     </button>
-</div>main class="container">
+
+</div>
+
+<main class="container">
+
 
 <div class="warning">
     ⚠️ <strong>AMARAN & PANDUAN PENTING:</strong><br>
@@ -149,41 +153,103 @@
         </div>
 
     </div>
+
 <!-- =========================================
-     CARTA STATISTIK 7 HARI
+     STATISTIK PENGAMBILAN UBAT
 ========================================= -->
 
 <div class="weekly-chart-section">
 
     <div class="weekly-chart-header">
-        <h3>📊 Statistik Pengambilan 7 Hari</h3>
-        <p>Perbandingan dos diambil dan belum diambil.</p>
+        <h3>📊 Statistik Pengambilan Ubat</h3>
+        <p>Pilih tempoh untuk melihat perbandingan dos.</p>
     </div>
 
-    <div class="weekly-chart-legend">
+    <div class="chart-period-buttons">
 
-        <span>
-            <i class="legend-taken"></i>
-            Sudah Diambil
-        </span>
+        <button type="button"
+            onclick="openMedicationChart('weekly')">
+            📅 Weekly
+        </button>
 
-        <span>
-            <i class="legend-pending"></i>
-            Belum Diambil
-        </span>
+        <button type="button"
+            onclick="openMedicationChart('monthly')">
+            📆 Monthly
+        </button>
+
+        <button type="button"
+            onclick="openMedicationChart('yearly')">
+            📈 Yearly
+        </button>
 
     </div>
 
-    <div id="weeklyMedicationChart"
-         class="weekly-chart">
+</div>
 
-        <div class="history-empty">
-            Carta statistik akan dipaparkan di sini.
+<!-- POPUP CARTA STATISTIK -->
+
+<div id="medicationChartModal" class="modal hidden">
+
+    <div class="modal-box">
+
+        <div class="modal-head">
+            <h2 id="medicationChartTitle">
+                📊 Statistik Pengambilan
+            </h2>
+
+            <button
+                type="button"
+                class="close"
+                onclick="closeMedicationChart()">
+                ×
+            </button>
+        </div>
+
+        <div class="weekly-chart-legend">
+
+            <span>
+                <i class="legend-taken"></i>
+                Sudah Diambil
+            </span>
+
+            <span>
+                <i class="legend-pending"></i>
+                Belum Diambil
+            </span>
+
+        </div>
+                </div>
+
+        <!-- PEMILIH BULAN -->
+        <div id="monthlyChartPicker" style="display:none; margin-bottom:18px;">
+
+            <label for="medicationChartMonth"
+                style="display:block; margin-bottom:8px; color:#cbd5e1; font-size:13px;">
+                Pilih Bulan dan Tahun
+            </label>
+
+            <input
+                type="month"
+                id="medicationChartMonth"
+                onchange="renderMedicationChart('monthly')"
+                style="width:100%; max-width:250px; padding:10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc;">
+
+        </div>
+
+        <div
+            id="medicationChartContent"
+            class="weekly-chart">
+        </div>
+
+        <div
+            id="medicationChartContent"
+            class="weekly-chart">
         </div>
 
     </div>
 
 </div>
+
 
 <!-- LAPORAN PEMATUHAN UBAT BULANAN -->
 <div class="monthly-report-section">
@@ -475,9 +541,6 @@
 <div class="form-group" id="doseTimesContainer">
     <label class="form-label">Masa Pengambilan *</label>
     <div id="doseTimeFields"></div>
-</div>
-
-
 </div>
 
 <div class="form-group">
