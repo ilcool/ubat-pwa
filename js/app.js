@@ -2548,3 +2548,480 @@ function updateBackupStatus() {
 
 // PAPARKAN STATUS BACKUP
 updateBackupStatus();
+
+// =====================================================
+// CHATBOT FAQ - PEMBANTU PERINGATAN UBAT
+// =====================================================
+
+(function () {
+
+    const toggle = document.getElementById("faqChatbotToggle");
+    const close = document.getElementById("faqChatbotClose");
+    const newChatButton = document.getElementById("faqChatNew");
+    const chatWindow = document.getElementById("faqChatbotWindow");
+    const messages = document.getElementById("faqChatMessages");
+    const categories = document.getElementById("faqChatCategories");
+    const form = document.getElementById("faqChatForm");
+    const input = document.getElementById("faqChatInput");
+
+    if (
+        !toggle ||
+        !close ||
+        !chatWindow ||
+        !messages ||
+        !categories ||
+        !form ||
+        !input
+    ) {
+        return;
+    }
+
+    const faqAnswers = {
+
+        mula: {
+            title: "Mula Menggunakan Aplikasi",
+            answer: "Selamat datang ke Peringatan Ubat Anda! 😊\n\nAnda boleh menggunakan aplikasi ini untuk:\n\n1. Menambah rekod ubat.\n2. Menetapkan masa pengambilan.\n3. Menerima peringatan ubat.\n4. Merekod pengambilan ubat.\n5. Melihat sejarah dan statistik.\n6. Membuat backup data.\n\nPilih kategori bantuan untuk mengetahui cara menggunakan setiap fungsi."
+        },
+
+        tambah: {
+            title: "Tambah Rekod Ubat",
+            answer: "Untuk menambah ubat baharu:\n\n1. Buka bahagian rekod ubat.\n2. Tekan butang Tambah Ubat.\n3. Isi maklumat ubat yang diperlukan.\n4. Tetapkan kekerapan pengambilan.\n5. Masukkan masa pengambilan.\n6. Pilih arahan tambahan jika perlu.\n7. Tekan Simpan Rekod.\n\nPastikan maklumat yang dimasukkan adalah betul."
+        },
+
+        masa: {
+            title: "Tetapan Masa Ubat",
+            answer: "Untuk menetapkan masa pengambilan:\n\n1. Buka borang tambah atau edit ubat.\n2. Pilih kekerapan pengambilan.\n3. Masukkan masa yang dikehendaki pada ruangan Masa Pengambilan.\n4. Jika perlu, masukkan lebih daripada satu waktu.\n5. Simpan rekod ubat.\n\nPastikan masa yang ditetapkan mengikut arahan doktor atau ahli farmasi."
+        },
+
+        edit: {
+            title: "Edit dan Padam Ubat",
+            answer: "Untuk mengubah rekod ubat:\n\n1. Cari ubat dalam senarai rekod.\n2. Pilih fungsi Edit pada rekod tersebut.\n3. Ubah maklumat yang diperlukan.\n4. Simpan perubahan.\n\nUntuk memadam ubat, gunakan fungsi Padam pada rekod berkenaan.\n\nSila semak dahulu sebelum memadam rekod."
+        },
+
+        peringatan: {
+            title: "Peringatan Ubat",
+            answer: "Aplikasi menyediakan peringatan berdasarkan masa pengambilan yang telah ditetapkan.\n\nPastikan:\n\n1. Kebenaran notifikasi diberikan kepada aplikasi atau browser.\n2. Peranti tidak menyekat notifikasi.\n3. Aplikasi telah dipasang jika anda mahu menggunakannya sebagai PWA.\n4. Masa pengambilan ubat telah ditetapkan dengan betul.\n\nPeringatan aplikasi bukan pengganti nasihat doktor atau ahli farmasi."
+        },
+
+        sejarah: {
+            title: "Sejarah Pengambilan",
+            answer: "Bahagian Sejarah Pengambilan membolehkan anda menyemak rekod pengambilan ubat.\n\nAnda boleh menggunakan fungsi carian dan penapis tarikh untuk mencari rekod tertentu.\n\nSemak sejarah secara berkala bagi membantu anda memantau rekod pengambilan."
+        },
+
+        statistik: {
+            title: "Statistik dan Laporan",
+            answer: "Aplikasi menyediakan paparan statistik pengambilan ubat.\n\nAnda boleh memilih:\n\n1. Statistik Mingguan.\n2. Statistik Bulanan.\n3. Statistik Tahunan.\n\nPilih kategori statistik yang dikehendaki untuk membuka carta.\n\nLaporan pematuhan bulanan juga boleh disemak dan dieksport sebagai PDF."
+        },
+     
+        backup: {
+            title: "Backup dan Restore",
+            answer: "Backup penting untuk melindungi rekod ubat anda.\n\nCARA MEMBUAT BACKUP:\n\n1. Buka bahagian Backup / Restore.\n2. Pilih fungsi Backup.\n3. Simpan fail backup yang dijana.\n4. Pastikan fail tersebut disimpan di tempat yang selamat.\n\nCARA RESTORE DATA:\n\n1. Buka bahagian Backup / Restore.\n2. Pilih fungsi Restore.\n3. Pilih fail backup yang telah disimpan.\n4. Ikut arahan pada aplikasi.\n\nPINDAH KE TELEFON BAHARU:\n\n1. Buat backup pada telefon lama.\n2. Pindahkan fail backup ke telefon baharu menggunakan kaedah yang selamat.\n3. Buka aplikasi pada telefon baharu.\n4. Gunakan fungsi Restore dan pilih fail backup tadi.\n\nPENTING: Data aplikasi disimpan secara tempatan pada peranti. Ia tidak disegerakkan secara automatik ke telefon lain. Simpan fail backup dengan selamat."
+        }
+
+
+    };
+
+    
+const faqKeywords = {
+
+    mula: [
+        "mula",
+        "guna aplikasi",
+        "cara guna",
+        "panduan",
+        "fungsi aplikasi",
+        "macam mana nak guna",
+        "bagaimana menggunakan",
+        "cara menggunakan aplikasi"
+    ],
+
+    tambah: [
+        "tambah",
+        "ubat baru",
+        "ubat baharu",
+        "masukkan ubat",
+        "masukkan ubat baru",
+        "masukkan ubat baharu",
+        "nak daftar ubat",
+        "daftar ubat",
+        "tambah rekod ubat",
+        "cara tambah ubat",
+        "cara masukkan ubat",
+        "simpan ubat",
+        "ubat baru"
+    ],
+
+    masa: [
+        "masa",
+        "waktu",
+        "jam",
+        "jadual",
+        "kekerapan",
+        "tetapkan masa",
+        "set masa",
+        "ubah masa",
+        "masa pengambilan",
+        "waktu makan ubat",
+        "berapa kali sehari"
+    ],
+
+    edit: [
+        "edit",
+        "ubah",
+        "padam",
+        "hapus",
+        "buang",
+        "kemas kini",
+        "kemaskini",
+        "nak edit ubat",
+        "nak padam ubat",
+        "cara ubah ubat",
+        "tersalah isi",
+        "tersalah masukkan"
+    ],
+
+    peringatan: [
+        "peringatan",
+        "notifikasi",
+        "notification",
+        "alarm",
+        "bunyi",
+        "tak keluar notifikasi",
+        "tiada peringatan",
+        "peringatan tak keluar",
+        "cara aktifkan notifikasi",
+        "pemberitahuan"
+    ],
+
+    sejarah: [
+        "sejarah",
+        "history",
+        "rekod lama",
+        "pengambilan",
+        "sejarah ubat",
+        "rekod pengambilan",
+        "ubat yang sudah diambil",
+        "ubat yang telah diambil",
+        "semak sejarah",
+        "carian sejarah"
+    ],
+
+    statistik: [
+        "statistik",
+        "carta",
+        "graf",
+        "laporan",
+        "pdf",
+        "mingguan",
+        "bulanan",
+        "tahunan",
+        "laporan bulanan",
+        "statistik bulanan",
+        "statistik mingguan",
+        "statistik tahunan",
+        "eksport pdf"
+    ],
+
+    backup: [
+    "backup",
+    "restore",
+    "pulihkan",
+    "simpan data",
+    "salinan data",
+    "pindah telefon",
+    "buat backup",
+    "cara backup",
+    "cara restore",
+    "telefon baru",
+    "telefon baharu",
+    "pindahkan data",
+    "pindahkan data ke telefon baru",
+    "pindahkan data ke telefon baharu",
+    "data hilang"
+]
+
+};
+
+    
+function addFAQMessage(message, sender) {
+
+    const bubble = document.createElement("div");
+
+    bubble.className =
+        sender === "user"
+            ? "faq-user-message"
+            : "faq-bot-message";
+
+    bubble.textContent = message;
+
+    messages.appendChild(bubble);
+
+    return bubble;
+}
+
+
+    
+
+// ============================================
+// FAQ - SOALAN CADANGAN MENGIKUT KATEGORI
+// ============================================
+
+const faqSuggestions = {
+
+    mula: [
+        "Bagaimana mula menggunakan aplikasi?",
+        "Apakah fungsi utama aplikasi?"
+    ],
+
+    tambah: [
+        "Bagaimana tambah rekod ubat?",
+        "Bagaimana masukkan ubat baharu?"
+    ],
+
+    masa: [
+        "Bagaimana tetapkan masa ubat?",
+        "Bagaimana ubah waktu pengambilan?"
+    ],
+
+    edit: [
+        "Bagaimana edit rekod ubat?",
+        "Bagaimana padam ubat?"
+    ],
+
+    peringatan: [
+        "Bagaimana aktifkan notifikasi?",
+        "Kenapa peringatan tidak keluar?"
+    ],
+
+    sejarah: [
+        "Bagaimana semak sejarah pengambilan?",
+        "Bagaimana cari rekod lama?"
+    ],
+
+    statistik: [
+        "Bagaimana lihat laporan bulanan?",
+        "Bagaimana eksport laporan PDF?"
+    ],
+
+    backup: [
+        "Bagaimana cara restore data?",
+        "Bagaimana pindahkan data ke telefon baharu?",
+        "Apa perlu dibuat jika data hilang?"
+    ]
+
+};
+
+
+// Paparkan jawapan FAQ
+
+function answerFAQ(key) {
+
+    const faq = faqAnswers[key];
+
+    if (!faq) return;
+
+    categories.style.display = "none";
+
+    const titleBubble = addFAQMessage(faq.title, "user");
+
+    addFAQMessage(faq.answer, "bot");
+
+    showFAQSuggestions(key);
+    showFAQMenuButton();
+
+    titleBubble.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+
+// Paparkan butang soalan cadangan
+function showFAQSuggestions(key) {
+
+    const oldSuggestions = messages.querySelector(".faq-suggestions");
+
+    if (oldSuggestions) oldSuggestions.remove();
+
+    const questions = faqSuggestions[key];
+
+    if (!questions || !questions.length) return;
+
+    const container = document.createElement("div");
+
+    container.className = "faq-suggestions";
+
+    questions.forEach(function (question) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = question;
+
+        button.addEventListener("click", function () {
+
+
+    container.remove();
+
+    handleFAQQuestion(question);
+
+});
+
+        container.appendChild(button);
+
+    });
+
+    messages.appendChild(container);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+// Butang kembali ke menu bantuan
+function showFAQMenuButton() {
+
+    const oldButton = messages.querySelector(".faq-back-menu");
+
+    if (oldButton) oldButton.remove();
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "faq-back-menu";
+    button.textContent = "↩ Kembali ke Menu Bantuan";
+
+    button.addEventListener("click", function () {
+
+        categories.style.display = "flex";
+
+        button.remove();
+
+        messages.scrollTop = messages.scrollHeight;
+
+    });
+
+    messages.appendChild(button);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+// Cari kategori berdasarkan soalan
+function findFAQ(question) {
+
+    const text = question.toLowerCase();
+
+    for (const key in faqKeywords) {
+
+        const found = faqKeywords[key].some(keyword =>
+            text.includes(keyword)
+        );
+
+        if (found) {
+            return key;
+        }
+    }
+
+    return null;
+}
+
+
+// Proses soalan pengguna
+
+function handleFAQQuestion(question) {
+
+    const questionBubble = addFAQMessage(question, "user");
+
+    const matchedFAQ = findFAQ(question);
+
+    if (matchedFAQ) {
+
+        const faq = faqAnswers[matchedFAQ];
+
+        categories.style.display = "none";
+
+        addFAQMessage(faq.answer, "bot");
+
+        showFAQSuggestions(matchedFAQ);
+        showFAQMenuButton();
+
+        questionBubble.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    } else {
+
+        addFAQMessage(
+            "Maaf, saya belum menemui jawapan yang tepat untuk soalan tersebut.\n\nSila pilih salah satu daripada 8 kategori bantuan yang disediakan supaya saya boleh membantu anda.",
+            "bot"
+        );
+
+        questionBubble.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    }
+}
+
+
+    toggle.addEventListener("click", function () {
+        chatWindow.style.display = "flex";
+        toggle.style.display = "none";
+        input.focus();
+    });
+
+    close.addEventListener("click", function () {
+        chatWindow.style.display = "none";
+        toggle.style.display = "flex";
+    });
+
+newChatButton.addEventListener("click", function () {
+
+    messages.innerHTML = "";
+
+    addFAQMessage(
+        "Hai! 👋 Selamat datang semula.\n\nSaya sedia membantu anda menggunakan aplikasi Peringatan Ubat. Sila pilih kategori bantuan di bawah.",
+        "bot"
+    );
+
+    categories.style.display = "flex";
+
+    input.value = "";
+
+});
+
+    categories.addEventListener("click", function (event) {
+
+        const button = event.target.closest("[data-faq]");
+
+        if (!button) return;
+
+        answerFAQ(button.dataset.faq);
+    });
+
+    
+
+form.addEventListener("submit", function (event) {
+
+    event.preventDefault();
+
+    const question = input.value.trim();
+
+    if (!question) return;
+
+    handleFAQQuestion(question);
+
+    input.value = "";
+    input.focus();
+
+});
+
+
+})();
+
+// =====================================================
+// TAMAT CHATBOT FAQ
+// =====================================================

@@ -1477,3 +1477,529 @@ footer{
     }
 
 }
+
+/* =====================================================
+   CHATBOT FAQ - PEMBANTU PERINGATAN UBAT
+===================================================== */
+
+#faqChatbot {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    font-family: Arial, sans-serif;
+}
+
+#faqChatbotToggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 30px;
+    background: #8b1e2d;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+}
+
+#faqChatbotWindow {
+    position: absolute;
+    bottom: 65px;
+    right: 0;
+    width: 340px;
+    max-width: calc(100vw - 30px);
+    height: 500px;
+    max-height: 75vh;
+    background: #fff;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.25);
+    display: flex;
+    flex-direction: column;
+}
+
+.faq-chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    background: #8b1e2d;
+    color: #fff;
+}
+
+.faq-chat-header strong,
+.faq-chat-header small {
+    display: block;
+}
+
+.faq-chat-header small {
+    margin-top: 4px;
+    opacity: 0.85;
+}
+
+#faqChatbotClose {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.faq-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    background: #f5f5f5;
+}
+
+.faq-bot-message,
+.faq-user-message {
+    padding: 11px 13px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-line;
+    max-width: 90%;
+}
+
+.faq-bot-message {
+    background: #fff;
+    color: #222;
+    border: 1px solid #eee;
+    margin-right: auto;
+}
+
+.faq-user-message {
+    background: #8b1e2d;
+    color: #fff;
+    margin-left: auto;
+}
+
+.faq-chat-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px;
+    background: #fff;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+.faq-chat-categories button {
+    border: 1px solid #8b1e2d;
+    border-radius: 20px;
+    padding: 7px 10px;
+    background: #fff;
+    color: #8b1e2d;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.faq-chat-input {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #eee;
+    background: #fff;
+}
+
+.faq-chat-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    outline: none;
+    font-size: 13px;
+}
+
+.faq-chat-input button {
+    width: 40px;
+    border: none;
+    border-radius: 50%;
+    background: #8b1e2d;
+    color: #fff;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    #faqChatbot {
+        bottom: 15px;
+        right: 12px;
+    }
+
+    #faqChatbotWindow {
+        width: calc(100vw - 24px);
+        right: -5px;
+        height: 70vh;
+        max-height: 520px;
+    }
+}
+
+/* CHATBOT - BUTANG KEMBALI MENU */
+
+.faq-back-menu {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    margin-top: 10px;
+    border: 1px solid #8b1e2d;
+    border-radius: 20px;
+    background: #fff;
+    color: #8b1e2d;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+}
+
+.faq-back-menu:hover {
+    background: #8b1e2d;
+    color: #fff;
+}
+
+/* CHATBOT - SOALAN CADANGAN */
+
+.faq-suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.faq-suggestions button {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #8b1e2d;
+    border-radius: 16px;
+    background: #fff;
+    color: #8b1e2d;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.faq-suggestions button:hover {
+    background: #8b1e2d;
+    color: #fff;
+}
+
+/* =========================================
+   POPUP CARTA STATISTIK - MOBILE & DESKTOP
+========================================= */
+
+#medicationChartModal {
+    padding: 12px;
+    align-items: center;
+}
+
+#medicationChartModal .modal-box {
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#medicationChartModal .modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 18px;
+}
+
+#medicationChartModal .modal-head h2 {
+    font-size: 19px;
+    line-height: 1.4;
+}
+
+#medicationChartContent {
+    max-height: none;
+    overflow: visible;
+    padding: 16px 18px 20px;
+}
+
+#medicationChartModal .weekly-chart-legend {
+    padding: 16px 18px 0;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+#medicationChartModal #monthlyChartPicker {
+    padding: 16px 18px 0;
+}
+
+@media (max-width: 600px) {
+
+    #medicationChartModal {
+        padding: 8px;
+        align-items: flex-start;
+    }
+
+    #medicationChartModal .modal-box {
+        max-width: 100%;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        border-radius: 14px;
+    }
+
+    #medicationChartModal .modal-head {
+        padding: 16px;
+    }
+
+    #medicationChartModal .modal-head h2 {
+        font-size: 18px;
+    }
+
+    #medicationChartContent {
+        padding: 14px 14px 20px;
+    }
+
+    #medicationChartModal .weekly-chart-legend {
+        padding: 14px 14px 0;
+        gap: 12px;
+        font-size: 12px;
+    }
+
+    #medicationChartModal #monthlyChartPicker {
+        padding: 14px 14px 0;
+    }
+
+}
+
+/* =========================================
+   MOBILE UI UPGRADE V2
+   Paparan telefon lebih kemas dan jelas
+========================================= */
+
+@media (max-width: 600px) {
+
+    /* Ruang utama */
+    .container {
+        padding: 16px 12px 35px;
+    }
+
+    /* Header aplikasi */
+    .header-inner {
+        padding: 14px 12px;
+        gap: 10px;
+    }
+
+    .brand {
+        gap: 10px;
+    }
+
+    .brand-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+
+    h1 {
+        font-size: 19px;
+        line-height: 1.3;
+    }
+
+    .subtitle {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    /* Amaran keselamatan */
+    .warning {
+        padding: 15px;
+        font-size: 13px;
+        line-height: 1.7;
+        margin-bottom: 16px;
+    }
+
+    /* Bahagian jadual ubat */
+    .section {
+        border-radius: 14px;
+    }
+
+    .section-head {
+        padding: 16px 13px;
+        gap: 14px;
+    }
+
+    .section-title {
+        font-size: 17px;
+        line-height: 1.4;
+    }
+
+    /* Carian dan penapis */
+    .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .search,
+    .filter {
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 12px;
+        font-size: 14px;
+        border-radius: 10px;
+    }
+
+    /* Kad ubat */
+    .medicine-list {
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .medicine {
+        padding: 17px 15px;
+        border-radius: 14px;
+    }
+
+    .med-name {
+        font-size: 17px;
+        line-height: 1.4;
+    }
+
+    .badge,
+    .status {
+        font-size: 11px;
+    }
+
+    .details {
+        font-size: 14px;
+        line-height: 1.9;
+    }
+
+    .time {
+        font-size: 15px;
+    }
+
+    /* Butang tindakan ubat */
+    .actions {
+        gap: 8px;
+        margin-top: 15px;
+        padding-top: 14px;
+    }
+
+    .take-btn {
+        min-height: 44px;
+        padding: 10px;
+        font-size: 13px;
+        border-radius: 9px;
+    }
+
+    .icon-btn {
+        width: 44px;
+        min-height: 44px;
+        font-size: 15px;
+        border-radius: 9px;
+    }
+
+    /* Butang tambah ubat */
+    .add-btn {
+        min-height: 48px;
+        padding: 13px;
+        font-size: 15px;
+        border-radius: 11px;
+    }
+
+    /* Borang popup */
+    .modal {
+        padding: 8px;
+    }
+
+    .modal-box {
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        border-radius: 15px;
+    }
+
+    .modal-head {
+        padding: 16px;
+    }
+
+    .modal-head h2 {
+        font-size: 18px;
+    }
+
+    .form {
+        padding: 17px 15px;
+    }
+
+    .form-label {
+        font-size: 13px;
+    }
+
+    .form input,
+    .form select {
+        min-height: 46px;
+        padding: 11px;
+        font-size: 15px;
+    }
+
+    .form-actions button,
+    .cancel,
+    .save {
+        min-height: 44px;
+        padding: 11px 16px;
+        font-size: 14px;
+    }
+
+    /* Sejarah pengambilan */
+    .history-section {
+        padding: 16px 13px;
+        border-radius: 14px;
+    }
+
+    .history-header h2 {
+        font-size: 19px;
+    }
+
+    .history-header p {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .history-item {
+        padding: 15px;
+    }
+
+    .history-details {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+}
+
+/* Telefon kecil */
+@media (max-width: 380px) {
+
+    .container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .brand-icon {
+        width: 43px;
+        height: 43px;
+    }
+
+    h1 {
+        font-size: 17px;
+    }
+
+    .medicine {
+        padding: 14px 12px;
+    }
+
+    .med-name {
+        font-size: 16px;
+    }
+
+}

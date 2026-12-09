@@ -186,12 +186,14 @@
 
 </div>
 
+
 <!-- POPUP CARTA STATISTIK -->
 
 <div id="medicationChartModal" class="modal hidden">
 
     <div class="modal-box">
 
+        <!-- TAJUK POPUP -->
         <div class="modal-head">
             <h2 id="medicationChartTitle">
                 📊 Statistik Pengambilan
@@ -205,6 +207,25 @@
             </button>
         </div>
 
+        <!-- PEMILIH BULAN -->
+        <div
+            id="monthlyChartPicker"
+            style="display:none; margin-bottom:18px;">
+
+            <label
+                for="medicationChartMonth"
+                style="display:block; margin-bottom:8px; color:#cbd5e1; font-size:13px;">
+                Pilih Bulan dan Tahun
+            </label>
+
+            <input
+                type="month"
+                id="medicationChartMonth"
+                onchange="renderMedicationChart('monthly')"
+                style="width:100%; max-width:250px; padding:10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc;">
+        </div>
+
+        <!-- PETUNJUK WARNA CARTA -->
         <div class="weekly-chart-legend">
 
             <span>
@@ -218,29 +239,8 @@
             </span>
 
         </div>
-                </div>
 
-        <!-- PEMILIH BULAN -->
-        <div id="monthlyChartPicker" style="display:none; margin-bottom:18px;">
-
-            <label for="medicationChartMonth"
-                style="display:block; margin-bottom:8px; color:#cbd5e1; font-size:13px;">
-                Pilih Bulan dan Tahun
-            </label>
-
-            <input
-                type="month"
-                id="medicationChartMonth"
-                onchange="renderMedicationChart('monthly')"
-                style="width:100%; max-width:250px; padding:10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc;">
-
-        </div>
-
-        <div
-            id="medicationChartContent"
-            class="weekly-chart">
-        </div>
-
+        <!-- CARTA STATISTIK -->
         <div
             id="medicationChartContent"
             class="weekly-chart">
@@ -249,7 +249,6 @@
     </div>
 
 </div>
-
 
 <!-- LAPORAN PEMATUHAN UBAT BULANAN -->
 <div class="monthly-report-section">
@@ -659,6 +658,87 @@ Simpan Rekod
 
 
 
+
+<!-- =====================================================
+     CHATBOT FAQ - PEMBANTU PERINGATAN UBAT
+===================================================== -->
+
+<div id="faqChatbot">
+
+    <button id="faqChatbotToggle" type="button" aria-label="Buka bantuan">
+        <i class="fa-solid fa-comments"></i>
+        <span>BANTUAN</span>
+    </button>
+
+    <div id="faqChatbotWindow" style="display:none;">
+
+        
+<div class="faq-chat-header">
+    <div>
+        <strong>Pembantu Peringatan Ubat</strong>
+        <small>Khidmat Bantuan Aplikasi</small>
+    </div>
+
+    <div class="faq-chat-header-actions">
+
+        <button
+            id="faqChatNew"
+            type="button"
+            aria-label="Mulakan perbualan baharu"
+            title="Mulakan Perbualan Baharu">
+            <i class="fa-solid fa-rotate-left"></i>
+        </button>
+
+        <button
+            id="faqChatbotClose"
+            type="button"
+            aria-label="Tutup">
+            &times;
+        </button>
+
+    </div>
+</div>
+
+        <div id="faqChatMessages" class="faq-chat-messages">
+            <div class="faq-bot-message">
+                Hai! 👋 Selamat datang.
+
+                Saya boleh membantu anda menggunakan aplikasi Peringatan Ubat.
+
+                Sila pilih kategori bantuan di bawah.
+            </div>
+        </div>
+
+        <div id="faqChatCategories" class="faq-chat-categories">
+
+            <button type="button" data-faq="mula">Mula Menggunakan Aplikasi</button>
+            <button type="button" data-faq="tambah">Tambah Rekod Ubat</button>
+            <button type="button" data-faq="masa">Tetapan Masa Ubat</button>
+            <button type="button" data-faq="edit">Edit dan Padam Ubat</button>
+            <button type="button" data-faq="peringatan">Peringatan Ubat</button>
+            <button type="button" data-faq="sejarah">Sejarah Pengambilan</button>
+            <button type="button" data-faq="statistik">Statistik dan Laporan</button>
+            <button type="button" data-faq="backup">Backup dan Restore</button>
+
+        </div>
+
+        <form id="faqChatForm" class="faq-chat-input">
+            <input
+                type="text"
+                id="faqChatInput"
+                placeholder="Taip soalan anda..."
+                autocomplete="off">
+
+            <button type="submit" aria-label="Hantar soalan">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </form>
+
+    </div>
+
+</div>
+
+<!-- TAMAT CHATBOT FAQ -->
 
 <script src="./js/app.js" defer></script>
 
