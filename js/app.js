@@ -2683,15 +2683,17 @@ updateBackupStatus();
 const faqKeywords = {
 
     mula: [
-        "mula",
-        "guna aplikasi",
-        "cara guna",
-        "panduan",
-        "fungsi aplikasi",
-        "macam mana nak guna",
-        "bagaimana menggunakan",
-        "cara menggunakan aplikasi"
-    ],
+    "mula",
+    "guna aplikasi",
+    "cara guna",
+    "panduan",
+    "fungsi aplikasi",
+    "fungsi utama aplikasi",
+    "apakah fungsi utama aplikasi",
+    "macam mana nak guna",
+    "bagaimana menggunakan",
+    "cara menggunakan aplikasi"
+],
 
     tambah: [
         "tambah",
