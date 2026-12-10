@@ -2003,3 +2003,141 @@ footer{
     }
 
 }
+
+/* =========================================
+   MOBILE FRIENDLY LAYOUT V3
+========================================= */
+
+@media (max-width: 600px) {
+
+    /* Kad ubat: satu kad memenuhi lebar telefon */
+    .medicine-list {
+        grid-template-columns: 1fr !important;
+        gap: 14px;
+    }
+
+    .medicine {
+        width: 100%;
+        padding: 18px 16px;
+    }
+
+    .med-name {
+        font-size: 18px;
+        line-height: 1.5;
+    }
+
+    .details {
+        font-size: 15px;
+        line-height: 1.8;
+    }
+
+    /* Statistik ringkasan: dua kad setiap baris */
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px;
+    }
+
+    .stat-card {
+        min-height: 120px;
+        padding: 15px 12px;
+    }
+
+    .stat-value {
+        font-size: 25px;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    /* Laporan bulanan: kad lebih besar */
+    .monthly-report-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+    }
+
+    .monthly-report-card {
+        min-height: 85px;
+        padding: 16px;
+    }
+
+    .monthly-report-value {
+        font-size: 25px;
+    }
+
+    .monthly-report-label {
+        font-size: 14px;
+    }
+
+    /* Butang lebih mudah ditekan */
+    .chart-period-buttons button {
+        min-height: 46px;
+        font-size: 14px;
+    }
+
+}
+
+/* =========================================
+   PWA INSTALL BANNER - MOBILE COMPACT
+========================================= */
+
+@media (max-width: 600px) {
+
+    #pwaInstallBanner {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        padding: 13px;
+        border-radius: 15px;
+    }
+
+    .pwa-install-row {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .pwa-install-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 19px;
+        border-radius: 10px;
+    }
+
+    .pwa-install-title {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .pwa-install-text {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    #pwaInstallInstructions {
+        margin-top: 9px;
+        padding: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .pwa-install-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin-top: 10px;
+    }
+
+    .pwa-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 42px;
+        padding: 8px 4px;
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+}
