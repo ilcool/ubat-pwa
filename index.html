@@ -38,17 +38,7 @@
 </div>
 </header>
 
-<div id="medicineList" class="medicine-list"></div>
 
-<div id="emptyState" class="empty hidden">
-    <div class="empty-icon">💊</div>
-    <h3>Tiada Rekod Ubat</h3>
-    <p>Tambah ubat pertama anda untuk mula menggunakan sistem peringatan.</p>
-    <button class="add-btn" onclick="openAddModal()">
-        ＋ Tambah Ubat
-    </button>
-
-</div>
 
 <main class="container">
 
@@ -58,42 +48,58 @@
     Sistem ini hanyalah alat pembantu ingatan peribadi. Sentiasa ikut arahan dos, masa dan keselamatan yang diberikan oleh doktor atau profesional kesihatan. Jangan mengubah dos atau menghentikan ubat tanpa nasihat profesional kesihatan.
 </div>
 
-<div class="stats">
+<!-- =========================================
+     MENU UTAMA - STATISTIK & TAMBAH UBAT
+========================================= -->
 
-    <div class="card stat">
-        <div>
-            <div class="stat-label">Jumlah Ubat Berdaftar</div>
-            <div id="statTotal" class="stat-number">0</div>
-        </div>
-        <div class="stat-icon">💊</div>
-    </div>
+<div class="home-action-grid">
 
-    <div class="card stat">
-        <div>
-            <div class="stat-label">Sudah Diambil Hari Ini</div>
-            <div id="statTaken" class="stat-number green">0</div>
-        </div>
-        <div class="stat-icon">✓</div>
-    </div>
+    <button type="button"
+            class="home-action-card"
+            onclick="showMedicineList('all')">
 
-    <div class="card stat">
-        <div>
-            <div class="stat-label">Belum Diambil</div>
-            <div id="statPending" class="stat-number" style="color:#fb7185">0</div>
-        </div>
-        <div class="stat-icon">⏰</div>
-    </div>
+        <span class="home-action-icon">💊</span>
+        <span class="home-action-label">Jumlah Ubat Berdaftar</span>
+        <strong id="statTotal">0</strong>
 
-    <button class="add-btn" onclick="openAddModal()">
-        ＋ Tambah Ubat Baru
+    </button>
+
+    <button type="button"
+            class="home-action-card"
+            onclick="showMedicineList('taken')">
+
+        <span class="home-action-icon">✅</span>
+        <span class="home-action-label">Sudah Ambil Hari Ini</span>
+        <strong id="statTaken">0</strong>
+
+    </button>
+
+    <button type="button"
+            class="home-action-card"
+            onclick="showMedicineList('pending')">
+
+        <span class="home-action-icon">⏳</span>
+        <span class="home-action-label">Belum Diambil</span>
+        <strong id="statPending">0</strong>
+
+    </button>
+
+    <button type="button"
+            class="home-action-card add-medicine-card"
+            onclick="openAddModal()">
+
+        <span class="home-action-icon">➕</span>
+        <span class="home-action-label">Tambah Ubat</span>
+        <strong>Tambah</strong>
+
     </button>
 
 </div>
-
 <section class="section">
+<div id="medicineListPanel" class="medicine-list-panel hidden">
 
+    <h2 id="medicineListTitle">Senarai Ubat</h2>
 <div class="section-head">
-    <div class="section-title">📅 Jadual Pengambilan Ubat</div>
 
     <div class="controls">
         <input
@@ -115,6 +121,21 @@
         </select>
     </div>
 </div>
+<div id="medicineList" class="medicine-list"></div>
+
+<div id="emptyState" class="empty hidden">
+    <div class="empty-icon">💊</div>
+    <h3>Tiada Rekod Ubat</h3>
+    <p>Tambah ubat pertama anda untuk mula menggunakan sistem peringatan.</p>
+    <button class="add-btn" onclick="openAddModal()">
+        ＋ Tambah Ubat
+    </button>
+
+</div>
+
+</div>
+<!-- TAMAT PANEL SENARAI UBAT -->
+
 <!-- =========================================
      DASHBOARD STATISTIK UBAT
 ========================================= -->
@@ -224,7 +245,30 @@
                 onchange="renderMedicationChart('monthly')"
                 style="width:100%; max-width:250px; padding:10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc;">
         </div>
+<!-- RINGKASAN STATISTIK TEMPOH DIPILIH -->
+<div id="medicationChartSummary" class="chart-summary-grid">
 
+    <div class="chart-summary-card">
+        <strong id="chartTotalDoses">0</strong>
+        <span>Jumlah Dos</span>
+    </div>
+
+    <div class="chart-summary-card">
+        <strong id="chartTakenDoses">0</strong>
+        <span>Sudah Diambil</span>
+    </div>
+
+    <div class="chart-summary-card">
+        <strong id="chartPendingDoses">0</strong>
+        <span>Belum Diambil</span>
+    </div>
+
+    <div class="chart-summary-card">
+        <strong id="chartCompliance">0%</strong>
+        <span>Pematuhan</span>
+    </div>
+
+</div>
         <!-- PETUNJUK WARNA CARTA -->
         <div class="weekly-chart-legend">
 
@@ -306,16 +350,7 @@
         </p>
     </div>
 </div>
-<div id="medicineList" class="medicine-list"></div>
 
-<div id="emptyState" class="empty hidden">
-    <div class="empty-icon">💊</div>
-    <h3>Tiada Rekod Ubat</h3>
-    <p>Tambah ubat pertama anda untuk mula menggunakan sistem peringatan.</p>
-    <button class="add-btn" onclick="openAddModal()">
-        ＋ Tambah Ubat
-    </button>
-</div>
 
 <!-- =========================================
      SEJARAH PENGAMBILAN UBAT

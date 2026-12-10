@@ -126,9 +126,42 @@ function today() {
 
 
 
+
 // ============================================
-// RENDER MEDICINES - KAD RINGKAS
+// RENDER MEDICINES - KAD RINGKAS V2
 // ============================================
+
+let currentMedicineListFilter = "all";
+
+function showMedicineList(filter) {
+
+    currentMedicineListFilter = filter;
+
+    const panel = document.getElementById("medicineListPanel");
+    const title = document.getElementById("medicineListTitle");
+    const filterInput = document.getElementById("filterStatus");
+
+    if (!panel || !title || !filterInput) return;
+
+    const titles = {
+        all: "💊 Semua Ubat Berdaftar",
+        taken: "✅ Ubat Sudah Diambil Hari Ini",
+        pending: "⏳ Ubat Belum Diambil"
+    };
+
+    title.textContent = titles[filter] || titles.all;
+    filterInput.value = filter;
+
+    panel.classList.remove("hidden");
+
+    renderMedicines();
+
+    panel.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
 
 function renderMedicines() {
 
@@ -151,15 +184,26 @@ function renderMedicines() {
             : (med.time ? [med.time] : []);
     }
 
+    function getMedicineDoseStatus(med) {
+
+        const times = getMedicineTimes(med);
+
+        return {
+            hasTaken: times.some(time =>
+                getDoseStatus(med, todayDate, time) === "taken"
+            ),
+
+            hasPending: times.some(time =>
+                getDoseStatus(med, todayDate, time) !== "taken"
+            )
+        };
+    }
+
     function isMedicineTaken(med) {
 
         const times = getMedicineTimes(med);
 
-        if (times.length === 0) {
-            return false;
-        }
-
-        return times.every(time =>
+        return times.length > 0 && times.every(time =>
             getDoseStatus(med, todayDate, time) === "taken"
         );
     }
@@ -170,10 +214,15 @@ function renderMedicines() {
             .toLowerCase()
             .includes(search);
 
-        const taken = isMedicineTaken(med);
+        const status = getMedicineDoseStatus(med);
 
-        if (filter === "taken") return nameMatch && taken;
-        if (filter === "pending") return nameMatch && !taken;
+        if (filter === "taken") {
+            return nameMatch && status.hasTaken;
+        }
+
+        if (filter === "pending") {
+            return nameMatch && status.hasPending;
+        }
 
         return nameMatch;
     });
@@ -185,15 +234,23 @@ function renderMedicines() {
 
     document.getElementById("statTotal").textContent = medicines.length;
 
-    const takenCount = medicines.filter(isMedicineTaken).length;
+    const takenCount = medicines.filter(med =>
+        getMedicineDoseStatus(med).hasTaken
+    ).length;
+
+    const pendingCount = medicines.filter(med =>
+        getMedicineDoseStatus(med).hasPending
+    ).length;
 
     document.getElementById("statTaken").textContent = takenCount;
-    document.getElementById("statPending").textContent =
-        medicines.length - takenCount;
+    document.getElementById("statPending").textContent = pendingCount;
 
     if (list.length === 0) {
+
         container.innerHTML = "";
+
         empty.classList.remove("hidden");
+
         return;
     }
 
@@ -201,35 +258,9 @@ function renderMedicines() {
 
     container.innerHTML = list.map(med => {
 
-    const times = Array.isArray(med.times)
-        ? med.times
-        : (med.time ? [med.time] : []);
-
-    const taken = isMedicineTaken(med);
-
-        const timeRows = times.length > 0
-            ? times.map(time => {
-                const doseTaken =
-                    getDoseStatus(med, todayDate, time) === "taken";
-
-                return `
-                    <div class="dose-row">
-                        <div class="dose-info">
-                            <strong>⏰ ${formatTime(time)}</strong>
-                            <div class="status">
-                                ${doseTaken ? "✓ Sudah Diambil" : "⏳ Belum Diambil"}
-                            </div>
-                        </div>
-
-                        <button
-                            class="take-btn ${doseTaken ? "undo" : ""}"
-                            onclick="toggleDoseTaken('${escapeHtml(med.id)}','${escapeHtml(time)}')">
-                            ${doseTaken ? "↩ Batal" : "✓ Tanda Diambil"}
-                        </button>
-                    </div>
-                `;
-            }).join("")
-            : "";
+        const times = getMedicineTimes(med);
+        const status = getMedicineDoseStatus(med);
+        const taken = isMedicineTaken(med);
 
         return `
             <div
@@ -245,7 +276,7 @@ function renderMedicines() {
                     </div>
 
                     <span class="medicine-status ${taken ? "status-taken" : "status-pending"}">
-                        ${taken ? "✓ Selesai Diambil" : "⏰ Belum Diambil"}
+                        ${taken ? "✓ Semua Dos Selesai" : status.hasTaken ? "◐ Sebahagian Dos Diambil" : "⏰ Belum Diambil"}
                     </span>
 
                 </div>
@@ -259,8 +290,6 @@ function renderMedicines() {
 
     }).join("");
 }
-
-
 
 // ============================================
 // PAPAR / TUTUP PANEL SEJARAH UBAT
@@ -559,6 +588,7 @@ function closeMedicationChart() {
 }
 
 
+
 function renderMedicationChart(period) {
 
     const container = document.getElementById("medicationChartContent");
@@ -606,9 +636,7 @@ function renderMedicationChart(period) {
         return { taken, pending };
     }
 
-
     const chartData = [];
-
 
     // WEEKLY: 7 hari termasuk hari ini
     if (period === "weekly") {
@@ -629,11 +657,8 @@ function renderMedicationChart(period) {
             });
 
         }
-
     }
 
-
- 
     // MONTHLY: Mengikut bulan dan tahun yang dipilih
     else if (period === "monthly") {
 
@@ -675,10 +700,7 @@ function renderMedicationChart(period) {
             });
 
         }
-
     }
-
-
 
     // YEARLY: Januari hingga bulan semasa
     else if (period === "yearly") {
@@ -716,9 +738,46 @@ function renderMedicationChart(period) {
             });
 
         }
-
     }
 
+    // =========================================
+    // KIRA JUMLAH STATISTIK TEMPOH DIPILIH
+    // =========================================
+
+    const totalTaken = chartData.reduce(
+        (sum, item) => sum + item.taken, 0
+    );
+
+    const totalPending = chartData.reduce(
+        (sum, item) => sum + item.pending, 0
+    );
+
+    const totalDoses = totalTaken + totalPending;
+
+    const compliance = totalDoses > 0
+        ? Math.round((totalTaken / totalDoses) * 100)
+        : 0;
+
+    const summaryElements = {
+        chartTotalDoses: totalDoses,
+        chartTakenDoses: totalTaken,
+        chartPendingDoses: totalPending,
+        chartCompliance: compliance + "%"
+    };
+
+    Object.entries(summaryElements).forEach(([id, value]) => {
+
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value;
+        }
+
+    });
+
+    // =========================================
+    // PAPAR CARTA
+    // =========================================
 
     if (chartData.length === 0) {
 
@@ -730,7 +789,6 @@ function renderMedicationChart(period) {
 
         return;
     }
-
 
     container.innerHTML = chartData.map(item => {
 
